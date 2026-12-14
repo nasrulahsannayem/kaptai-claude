@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { settings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { requireAdmin } from '@/lib/api-guard';
 
+// GET /api/config - Get site settings (public)
 export async function GET() {
   try {
     const allSettings = await db.select().from(settings);
@@ -16,7 +18,11 @@ export async function GET() {
   }
 }
 
+// POST /api/config - Save site settings (admin only)
 export async function POST(request: Request) {
+  const authCheck = await requireAdmin();
+  if (authCheck) return authCheck;
+
   try {
     const body = await request.json();
     const { key, value } = body;

@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { teamMembers } from '@/db/schema';
 import { asc } from 'drizzle-orm';
+import { requireAdmin } from '@/lib/api-guard';
 
+// GET /api/team - Get team members (public)
 export async function GET() {
   try {
     const members = await db.select().from(teamMembers).orderBy(asc(teamMembers.displayOrder));
@@ -12,7 +14,11 @@ export async function GET() {
   }
 }
 
+// POST /api/team - Add team member (admin only)
 export async function POST(request: Request) {
+  const authCheck = await requireAdmin();
+  if (authCheck) return authCheck;
+
   try {
     const body = await request.json();
     const { name, role, phone, image, displayOrder } = body;

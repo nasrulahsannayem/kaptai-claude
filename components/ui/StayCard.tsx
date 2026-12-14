@@ -1,0 +1,125 @@
+'use client';
+
+import { useState } from 'react';
+import { bi, type Locale, useLang } from '@/lib/bilingual';
+import { type StayType, type StayUnit, FILTERS } from '@/lib/content';
+import Link from 'next/link';
+
+interface StayCardProps {
+  type: StayType;
+  units?: StayUnit[];
+  locale: Locale;
+}
+
+export function StayCard({ type, units = [], locale }: StayCardProps) {
+  const t = (obj: { bn: string; en: string }) => obj[locale];
+
+  // Find units for this type
+  const typeUnits = units.filter((u) => u.type === type.cat);
+  const firstUnit = typeUnits[0];
+
+  return (
+    <article className="stay-card reveal">
+      <Link
+        href={`/stays/${type.cat}`}
+        className="block"
+        aria-label={t({ bn: `${type.badge.bn} বিস্তারিত`, en: `${type.badge.en} details` })}
+      >
+        {/* Photo */}
+        <div className="ph" aria-hidden="true">
+          {firstUnit?.photos[0] && (
+            <img
+              src={`/img/stays/${firstUnit.slug}/01-${firstUnit.photos[0]}.jpg`}
+              alt=""
+              loading="lazy"
+              width="400"
+              height="300"
+            />
+          )}
+          <div className="badge" aria-label={t(type.badge)}>
+            <span className="bn" lang="bn">{type.badge.bn}</span>
+            <span className="en" lang="en">{type.badge.en}</span>
+          </div>
+          <div className="price-tag" aria-label={t({ bn: 'মূল্য', en: 'Price' })}>
+            <span className="bn" lang="bn">৳{type.price.amt.toLocaleString()} {type.price.unit.bn}</span>
+            <span className="en" lang="en">৳{type.price.amt.toLocaleString()} {type.price.unit.en}</span>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="body">
+          <h3 className="font-display">
+            <span className="bn" lang="bn">{type.badge.bn}</span>
+            <span className="en" lang="en">{type.badge.en}</span>
+          </h3>
+
+          <p className="tagline">
+            <span className="bn" lang="bn">{type.tagline.bn}</span>
+            <span className="en" lang="en">{type.tagline.en}</span>
+          </p>
+
+          <div className="meta" aria-label={t({ bn: 'সুবিধা', en: 'Amenities' })}>
+            <span>
+              <svg className="i" aria-hidden="true"><use href="#i-users"/></svg>
+              <span className="bn" lang="bn">{type.cap.bn}</span>
+              <span className="en" lang="en">{type.cap.en}</span>
+            </span>
+            {type.attached && (
+              <span>
+                <svg className="i" aria-hidden="true"><use href="#i-bath"/></svg>
+                <span className="bn" lang="bn">অ্যাটাস্ট ওয়াশরুম</span>
+                <span className="en" lang="en">Attached washroom</span>
+              </span>
+            )}
+            {type.power && (
+              <span>
+                <svg className="i" aria-hidden="true"><use href="#i-sun"/></svg>
+                <span className="bn" lang="bn">{type.power.bn}</span>
+                <span className="en" lang="en">{type.power.en}</span>
+              </span>
+            )}
+            <span>
+              <svg className="i" aria-hidden="true"><use href="#i-wifi"/></svg>
+              <span className="bn" lang="bn">ওয়াইফাই</span>
+              <span className="en" lang="en">Wi-Fi</span>
+            </span>
+          </div>
+
+          <p className="go" aria-label={t({ bn: 'বিস্তারিত দেখুন', en: 'View details' })}>
+            <span className="bn" lang="bn">বিস্তারিত</span>
+            <span className="en" lang="en">Details</span>
+            <svg className="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          </p>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+// Stay filter chips component
+export function StayFilterChips({ filters, locale, onFilterChange }: { filters: [string, Bi][]; locale: Locale; onFilterChange: (cat: string) => void }) {
+  const t = (obj: { bn: string; en: string }) => obj[locale];
+  const [activeFilter, setActiveFilter] = useState('all');
+
+  const handleFilterClick = (cat: string) => {
+    setActiveFilter(cat);
+    onFilterChange(cat);
+  };
+
+  return (
+    <div className="chips" role="group" aria-label={t({ bn: 'থাকার ধরন ফিল্টার', en: 'Filter stay types' })}>
+      {filters.map(([cat, label]) => (
+        <button
+          key={cat}
+          onClick={() => handleFilterClick(cat)}
+          className={`chip ${activeFilter === cat ? '[aria-pressed=true]' : ''}`}
+          aria-pressed={activeFilter === cat}
+          role="tab"
+        >
+          <span className="bn" lang="bn">{label.bn}</span>
+          <span className="en" lang="en">{label.en}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
