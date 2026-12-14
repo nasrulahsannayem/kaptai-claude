@@ -49,7 +49,7 @@ export function Reveal({ children, className = '', delay = 0, threshold = 0.1, r
 
 // Staggered reveal for lists
 interface StaggeredRevealProps {
-  children: React.ReactNode[];
+  children: React.ReactNode | React.ReactNode[];
   className?: string;
   itemClassName?: string;
   baseDelay?: number;
@@ -57,9 +57,11 @@ interface StaggeredRevealProps {
 }
 
 export function StaggeredReveal({ children, className = '', itemClassName = '', baseDelay = 0, staggerDelay = 100 }: StaggeredRevealProps) {
+  const childrenArray = Array.isArray(children) ? children : [children];
+
   return (
     <div className={className}>
-      {children.map((child, index) => (
+      {childrenArray.map((child, index) => (
         <Reveal key={index} delay={baseDelay + index * staggerDelay} className={itemClassName}>
           {child}
         </Reveal>
