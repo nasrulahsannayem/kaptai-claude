@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { bi, type Locale } from '@/lib/bilingual';
-import { STAY_HEAD } from '@/lib/content';
 import { StayCard, StayFilterChips } from '@/components/ui/StayCard';
 import { Reveal, StaggeredReveal } from '@/components/ui/Reveal';
 
@@ -10,10 +9,11 @@ interface StaysSectionProps {
   types: Record<string, StayType>;
   units: StayUnit[];
   filters: [string, Bi][];
+  head: any;
   locale: Locale;
 }
 
-export function StaysSection({ types, units, filters, locale }: StaysSectionProps) {
+export function StaysSection({ types, units, filters, head, locale }: StaysSectionProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const [activeFilter, setActiveFilter] = useState('all');
 
@@ -31,16 +31,16 @@ export function StaysSection({ types, units, filters, locale }: StaysSectionProp
         <Reveal>
           <div className="section-head center">
             <p className="eyebrow">
-              <span className="bn" lang="bn">{STAY_HEAD.eyebrow.bn}</span>
-              <span className="en" lang="en">{STAY_HEAD.eyebrow.en}</span>
+              <span className="bn" lang="bn">{head.eyebrow.bn}</span>
+              <span className="en" lang="en">{head.eyebrow.en}</span>
             </p>
             <h2 id="stays-heading" className="title font-display">
-              <span className="bn" lang="bn">{STAY_HEAD.title.bn}</span>
-              <span className="en" lang="en">{STAY_HEAD.title.en}</span>
+              <span className="bn" lang="bn">{head.title.bn}</span>
+              <span className="en" lang="en">{head.title.en}</span>
             </h2>
             <p className="lead">
-              <span className="bn" lang="bn">{STAY_HEAD.lead.bn}</span>
-              <span className="en" lang="en">{STAY_HEAD.lead.en}</span>
+              <span className="bn" lang="bn">{head.lead.bn}</span>
+              <span className="en" lang="en">{head.lead.en}</span>
             </p>
           </div>
         </Reveal>
