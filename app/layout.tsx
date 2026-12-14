@@ -170,7 +170,7 @@ export default async function RootLayout({
       </head>
       <body className="font-body antialiased">
         {/* SVG Sprite for icons */}
-        <svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" style={{ display: 'none' }} aria-hidden="true">
           <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="5"/>
             <line x1="12" y1="1" x2="12" y2="3"/>

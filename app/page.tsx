@@ -28,6 +28,7 @@ export default async function HomePage() {
           types={content.TYPES}
           units={content.UNITS}
           filters={content.FILTERS}
+          head={content.STAY_HEAD}
           locale={locale}
         />
         <PackagesSection locale={locale} />
