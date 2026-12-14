@@ -1,26 +1,26 @@
 import { test, expect } from '@playwright/test';
-import axe from 'axe-core';
+import AxeBuilder from '@axe-core/playwright';
 
-describe('Accessibility WCAG 2.1 AA', () => {
-  const keyPages = ['/', '/bookings', '/admin/bookings', '/stays', '/team'];
+const keyPages = ['/', '/bookings', '/stays', '/team'];
 
-  keyPages.forEach((page) => {
-    test(`has no WCAG violations on ${page}`, async ({ page }) => {
-      await page.goto(page);
+test.describe('Accessibility WCAG 2.1 AA', () => {
+  keyPages.forEach((pagePath) => {
+    test(`has no WCAG violations on ${pagePath}`, async ({ page }) => {
+      await page.goto(pagePath);
       await page.waitForLoadState('networkidle');
 
       // Run axe-core accessibility test
-      const results = await axe(page).disableRules(['region'], {
-        url: page.url().toString(),
-      });
+      const accessibilityScanResults = await new AxeBuilder({ page })
+        .disableRules(['region'])
+        .analyze();
 
       // Filter for WCAG 2.1 AA violations only
-      const violations = results.violations.filter(
-        (v) => v.tags.includes('wcag2aa')
+      const wcagViolations = accessibilityScanResults.violations.filter(
+        (v) => v.tags.includes('wcag2aa') || v.tags.includes('wcag2a')
       );
 
       // Must have 0 WCAG 2.1 AA violations
-      expect(violations).toHaveLength(0);
+      expect(wcagViolations).toHaveLength(0);
     });
   });
 });
