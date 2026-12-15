@@ -66,9 +66,14 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, error: 'Missing required fields: faqId, cat, qBn, qEn, aBn, aEn' }, { status: 400 });
     }
 
+    const id = Number(idParam);
+    if (isNaN(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid ID format' }, { status: 400 });
+    }
+
     const result = await db.update(faqs)
       .set({ cat, qBn, qEn, aBn, aEn })
-      .where(eq(faqs.id, idParam))
+      .where(eq(faqs.id, id))
       .returning({ id: faqs.id });
 
     if (result.length === 0) {
@@ -89,7 +94,16 @@ export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const idParam = searchParams.get('id');
-    const result = await db.delete(faqs).where(eq(faqs.id, idParam));
+    if (!idParam) {
+      return NextResponse.json({ success: false, error: 'Missing id' }, { status: 400 });
+    }
+
+    const id = Number(idParam);
+    if (isNaN(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid ID format' }, { status: 400 });
+    }
+
+    const result = await db.delete(faqs).where(eq(faqs.id, id));
     return NextResponse.json({ success: result.count > 0 });
   } catch (error: any) {
     console.error('[api/admin/faqs] DELETE error:', error);
