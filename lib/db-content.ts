@@ -103,12 +103,28 @@ export async function getHero() {
 /**
  * Fetch FILTERS from DB with seed fallback
  */
-export async function getFilters() {
+function normalizeKeyLabelList(val: unknown): [string, Bi][] {
+  if (Array.isArray(val)) {
+    return val.map((item) => {
+      if (Array.isArray(item)) return item as [string, Bi];
+      const obj = item as { key: string; label: [string, string] | Bi };
+      const lbl = Array.isArray(obj.label)
+        ? { bn: obj.label[0] ?? '', en: obj.label[1] ?? '' }
+        : obj.label;
+      return [obj.key, lbl];
+    });
+  }
+  if (val && typeof val === 'object') {
+    return Object.entries(val as Record<string, Bi>);
+  }
+  return [];
+}
+
+export async function getFilters(): Promise<[string, Bi][]> {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'filters'));
     if (result.length > 0 && result[0].value) {
-      const val = result[0].value;
-      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
+      return normalizeKeyLabelList(result[0].value);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch filters from DB, using seed:', error);
@@ -337,12 +353,11 @@ export async function getGallery(): Promise<GalleryItem[]> {
 /**
  * Fetch FAQ categories from DB with seed fallback
  */
-export async function getFaqCats() {
+export async function getFaqCats(): Promise<[string, Bi][]> {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'faq_cats'));
     if (result.length > 0 && result[0].value) {
-      const val = result[0].value;
-      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
+      return normalizeKeyLabelList(result[0].value);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch FAQ cats from DB, using seed:', error);
