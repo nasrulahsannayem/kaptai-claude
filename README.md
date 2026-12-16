@@ -1,72 +1,125 @@
-# Kaptai Eco Valley — নতুন ওয়েবসাইট / New website
+# Kaptai Eco Valley
 
-Static website (HTML + CSS + JS). No database, no booking system — bookings by phone / WhatsApp.
-স্ট্যাটিক ওয়েবসাইট — ডাটাবেস নেই, বুকিং সিস্টেম নেই; বুকিং ফোন/হোয়াটসঅ্যাপে।
+Official web application for **Kaptai Eco Valley**, a lakeside eco-resort in Kaptai, Bangladesh. Features a bilingual (English / Bangla) public showcase, online booking requests, and an authenticated admin dashboard for managing stays, bookings, content, team members, and site settings.
 
 ---
 
-## 1. Going live / লাইভ করা
+## Tech Stack
 
-1. **Backup the old site first** (download everything in `public_html`). / আগে পুরোনো সাইটের ব্যাকআপ নিন।
-2. Upload **everything in this folder except `tools/`** to the root of your hosting (`public_html`), so that `index.html` sits at the root. Overwrite the old files. / `tools` ফোল্ডার বাদে সব ফাইল হোস্টিংয়ের রুটে আপলোড করুন।
-3. Open `www.kaptaiecovalley.com`, hard-refresh (Ctrl+Shift+R), and test: language button, phone/WhatsApp buttons, a stay page, a package card, the FAQ.
-4. If the old site had other pages that are linked from Google or Facebook, tell me and I will add redirects. / পুরোনো সাইটের অন্য পেজ লিংক করা থাকলে জানান, রিডাইরেক্ট দিয়ে দেব।
+- **Framework:** [Next.js 15](https://nextjs.org/) (App Router) with React 19 & TypeScript
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) & Lucide Icons (`lucide-react`)
+- **Database & ORM:** MySQL (`mysql2`) with [Drizzle ORM](https://orm.drizzle.team/) (`drizzle-kit` for migrations & schema push)
+- **Authentication:** [NextAuth v5](https://authjs.dev/) (`next-auth@5.0.0-beta.25`) with JWT sessions & middleware route protection
+- **Media Uploads:** [Cloudinary](https://cloudinary.com/)
+- **Validation:** [Zod](https://zod.dev/)
+- **Testing:** [Vitest](https://vitest.dev/) (unit/integration) & [Playwright](https://playwright.dev/) + `@axe-core/playwright` (E2E & accessibility)
 
-> Open the site through the web (`https://…`), not by double-clicking `index.html`: YouTube videos do not play from a file on your computer.
-> কম্পিউটার থেকে ফাইল ডাবল-ক্লিক করলে YouTube ভিডিও চলবে না — লাইভ সাইটে দেখুন।
+---
 
-## 2. Everything you will edit often: `assets/js/config.js`
+## Features
 
-Open it in any text editor (Notepad is fine). It controls:
+### Public Site (`/`)
+- **Bilingual Support (EN / BN):** Language toggle persisted across sections (`lib/bilingual.tsx`, `lib/bilingual.server.ts`).
+- **Landing Sections (`components/sections/`):**
+  - `Hero` & `EcoStrip`
+  - `Stays` & dedicated stay detail pages (`/stays/[slug]`)
+  - `Packages` (package posters)
+  - `Experience` (activities)
+  - `Meals` (dining options)
+  - `Gallery` & `Videos` (with `Lightbox` viewer)
+  - `GettingHere` (route cards)
+  - `Team` & `Documents` (licenses/documents)
+  - `FAQ` (accordion)
+  - `Booking` (online booking request form submitting to `/api/bookings`)
+- **Fallback Content:** When `DATABASE_URL` is not configured, public pages gracefully fall back to `scripts/seed_data.json`.
 
-| What | Where in `config.js` |
-|---|---|
-| Phone, WhatsApp, e-mail, Facebook, Google Map, booking-form link | `whatsapp`, `phone`, `email`, `facebook`, `mapsUrl`, `bookingForm` |
-| YouTube channel button | `youtubeChannel` |
-| **Home hero video** (YouTube link, plays muted in the background) | `heroVideo: "https://www.youtube.com/watch?v=…"` |
-| **Reels gallery** | add lines inside `reels: [ … ]` |
-| **Resort video gallery** | add lines inside `videos: [ … ]` |
-| **Management team & stakeholders** (photo + name + designation) | add lines inside `team: [ … ]`, photos in `assets/img/team/` |
-| **Trade license & other documents** | add lines inside `licenses: [ … ]`, files in `assets/img/licenses/` (JPG/PNG/PDF) |
-| Phone-line hours for the Open/Closed badge | `hours` |
+### Admin Dashboard (`/admin`)
+Protected by NextAuth v5 (`middleware.ts`, `auth.config.ts`, `auth.ts`) with an admin email whitelist:
+- **Overview (`/admin`):** Dashboard summary.
+- **Bookings (`/admin/bookings`):** View and manage guest booking requests and statuses (`/api/admin/bookings`).
+- **Content (`/admin/content`):** Manage stays, meals, gallery items, and FAQs (`/api/admin/stays`, `/api/admin/meals`, `/api/admin/gallery`, `/api/admin/faqs`, `/api/admin/reseed`).
+- **Team (`/admin/team`):** Manage team members (`/api/admin/team`).
+- **Settings (`/admin/settings`):** Configure site-wide settings (`/api/admin/settings`).
+- **Media Upload (`/api/upload`):** Cloudinary-backed image uploads.
 
-Each list item looks like the commented examples in the file. Any YouTube link format works (watch, youtu.be, shorts). Leave a list empty and the section shows a neat "coming soon" placeholder.
+---
 
-## 3. Replacing photos / ছবি বদলানো
+## Database Schema (`db/schema.ts`)
 
-The photos in this version are **placeholders cropped from your package posters** — please replace them with your original photographs.
+MySQL tables managed via Drizzle ORM:
+- `settings` — Site configuration key/value pairs
+- `stays` & `stay_units` — Accommodation types and individual units
+- `posters` — Package posters
+- `meals` — Meal plans and dining items
+- `gallery` — Categorized resort photos
+- `faqs` — Bilingual frequently asked questions
+- `team_members` — Management & team profiles
+- `experiences` — Resort activities
+- `bookings` — Guest booking requests
+- `admin_users` — Admin user accounts
 
-| Folder | Used for |
-|---|---|
-| `assets/img/hero/` | Home hero slideshow (landscape, ~2000 px wide). Shown while `heroVideo` is empty, and as the video's fallback. |
-| `assets/img/stays/<stay-name>/` | Photos of one stay (e.g. `tree-house-1`). **The first file (alphabetically) is the cover.** Name them `01-…jpg`, `02-…jpg` to control the order. Add as many as you like. |
-| `assets/img/gallery/<category>/` | Resort gallery. Categories: `lake`, `stays`, `activities`, `camping`, `journey`. Name files `01-…` to order them (the "All" tab sorts by file name). |
-| `assets/img/experience/` | The six activity cards. |
-| `assets/img/packages/` | The package-card JPEGs, shown as-is. Replace a card by overwriting the same file name. |
+---
 
-After changing photos run the builder (next section) and upload the changed files.
+## Environment Variables
 
-## 4. Re-building the pages / পেজ আবার তৈরি করা
+Copy `.env.example` to `.env` and configure the following variables:
 
-All headings, descriptions, prices, FAQ answers and photo captions live in **`tools/data.py`** (every text has a Bangla and an English version). After editing it or adding photos:
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | MySQL connection string (required for `db:migrate`, `db:push`, `db:seed`, and live DB persistence) |
+| `AUTH_SECRET` | Secret used to sign NextAuth JWT sessions (e.g. `openssl rand -base64 32`) |
+| `AUTH_GOOGLE_ID` | Google OAuth Client ID (if using Google OAuth) |
+| `AUTH_GOOGLE_SECRET` | Google OAuth Client Secret (if using Google OAuth) |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for admin image uploads |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 
+---
+
+## Available Scripts
+
+```bash
+# Development
+npm run dev          # Start Next.js development server
+npm run build        # Build production bundle
+npm run start        # Start production server
+
+# Code Quality & Testing
+npm run lint         # Run ESLint (next lint)
+npm run typecheck    # Run TypeScript type checking (tsc --noEmit)
+npm run test         # Run Vitest unit/integration tests
+npm run test:watch   # Run Vitest in watch mode
+
+# Database (Drizzle ORM)
+npm run db:generate  # Generate Drizzle SQL migrations
+npm run db:migrate   # Run Drizzle migrations
+npm run db:push      # Push schema directly to the database
+npm run db:seed      # Seed database via tsx scripts/seed.ts
 ```
-python3 tools/build.py
+
+---
+
+## Project Structure
+
+```text
+├── app/
+│   ├── admin/           # Admin dashboard pages (bookings, content, settings, team, login)
+│   ├── api/             # Route handlers (auth, bookings, config, team, upload, admin/*)
+│   ├── stays/[slug]/    # Dynamic stay detail pages
+│   ├── layout.tsx       # Root layout
+│   └── page.tsx         # Public home page
+├── components/
+│   ├── admin/           # Admin UI components
+│   ├── sections/        # Public landing page sections
+│   └── ui/              # Reusable UI components (Navbar, Footer, Cards, Forms, Lightbox)
+├── db/
+│   ├── index.ts         # Drizzle + MySQL connection
+│   └── schema.ts        # MySQL table definitions
+├── lib/                 # Helpers (admin auth, bilingual utils, booking logic, settings)
+├── scripts/             # Database seeding scripts
+├── tests/               # Vitest & Playwright tests
+├── auth.ts              # NextAuth configuration
+├── auth.config.ts       # Edge-safe NextAuth config for middleware
+├── drizzle.config.ts    # Drizzle Kit configuration
+└── middleware.ts        # Route protection for /admin
 ```
-
-It regenerates `index.html`, `stays/*.html`, `sitemap.xml`, and — if Pillow is installed (`pip install pillow`) — makes web-sized copies of big photos in `assets/img/_opt/`, so even 8 MB originals load fast. Without Pillow the photos are used as they are, so please resize originals to about 2000 px on the long side first.
-
-Photo captions: add a line to `CAPTIONS` in `data.py`, using the file name without its number and extension (e.g. `01-camp-milkyway.jpg` → `camp-milkyway`).
-
-## 5. Please check before going live
-
-These came from your posters and WhatsApp chats; a few need your confirmation:
-
-- **Pricing:** shown exactly as on the posters. Where a chat quoted something different (for example Premium Cottage for 6 people at ৳2,700 per person on one booking, versus ৳3,500 on the poster) the site follows the poster. Prices are presented as per night.
-- **Twin Cottage** has no poster of its own — it uses the Exclusive Cottage rates (couple ৳4,800, single ৳3,500).
-- **3-person tent** and the **Premium Cottage** were added (they are in your posters/chats) in addition to your list of ten.
-- **Capacities:** Exclusive Cottage = 3 (poster), Premium Cottage = 5 (poster).
-- **Bank details** (FAQ → "How do I pay?") are public on the site — remove them from `data.py` if you prefer to share them only on WhatsApp. Branch is written "Bamna" as in the chat.
-- **Speedboat ৳750:** the route poster does not say per person or per boat — the site repeats it as written.
-- A few FAQ answers are drafted (winter clothing, group safety, "nearby places"). Edit them in `data.py`.
-- Facebook link in `config.js` is the page ID found in your chats — please confirm it opens your page.
