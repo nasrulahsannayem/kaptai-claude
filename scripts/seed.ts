@@ -1,5 +1,5 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
+import { drizzle } from 'drizzle-orm/mysql2';
+import mysql from 'mysql2/promise';
 import { eq, type InferInsertModel } from 'drizzle-orm';
 type StayInsert = InferInsertModel<typeof schema.stays>;
 import * as schema from '../db/schema';
@@ -74,8 +74,17 @@ const ADMIN_EMAILS = [
   'mushfiqurrahman2929@gmail.com',
 ];
 
-const sql = neon(process.env.DATABASE_URL!);
-const db = drizzle(sql, { schema });
+const url = new URL(process.env.DATABASE_URL!);
+const pool = mysql.createPool({
+  host: url.hostname,
+  port: url.port ? Number(url.port) : 3306,
+  user: decodeURIComponent(url.username),
+  password: decodeURIComponent(url.password),
+  database: url.pathname.replace(/^\//, ''),
+  waitForConnections: true,
+  connectionLimit: 5,
+});
+const db = drizzle(pool, { schema, mode: 'default' });
 
 function t2(v: any): [string, string] | null {
   return v ? [v[0], v[1]] : null;
@@ -147,11 +156,8 @@ async function seed() {
         extraKnow: stay.extra_know?.length ? stay.extra_know : null,
         extraInc: stay.extra_inc?.length ? stay.extra_inc : null,
     };
-    const insert = await db
-      .insert(schema.stays)
-      .values(row)
-      .returning({ id: schema.stays.id });
-    stayIds[stay.slug] = insert[0].id;
+    const insert = await db.insert(schema.stays).values(row);
+    stayIds[stay.slug] = insert[0].insertId;
   }
 
   for (const unit of seedData.units) {
@@ -228,10 +234,10 @@ async function seed() {
     });
   }
 
-  // --- Admin whitelist ---
+  // --- Admin whitelist (recreate so email renames are picked up on re-seed) ---
+  await db.delete(schema.adminUsers);
   await db.insert(schema.adminUsers)
-    .values(ADMIN_EMAILS.map((email) => ({ email })))
-    .onConflictDoNothing();
+    .values(ADMIN_EMAILS.map((email) => ({ email })));
 
   console.log(
     `Seeding complete! stays=${seedData.stays.length} units=${seedData.units.length} ` +

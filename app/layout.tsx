@@ -57,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
       }),
       images: [
         {
-          url: `${SITE.domain}/img/og-default.jpg`,
+          url: `${SITE.domain}/img/og-cover.jpg`,
           width: 1200,
           height: 630,
           alt: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
@@ -71,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
         bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট।',
         en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati.',
       }),
-      images: [`${SITE.domain}/img/og-default.jpg`],
+      images: [`${SITE.domain}/img/og-cover.jpg`],
     },
     alternates: {
       canonical: SITE.domain,

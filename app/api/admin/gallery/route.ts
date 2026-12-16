@@ -40,9 +40,9 @@ export async function POST(request: Request) {
       cat,
       captionBn,
       captionEn,
-    }).returning({ id: gallery.id });
+    });
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: { id: result[0].insertId } });
   } catch (error: any) {
     console.error('[api/admin/gallery] POST error:', error);
     return NextResponse.json({ success: false, error: 'Failed to create gallery item' }, { status: 500 });
@@ -63,14 +63,13 @@ export async function PUT(request: Request) {
 
     const result = await db.update(gallery)
       .set({ key, cat, captionBn, captionEn })
-      .where(eq(gallery.id, id))
-      .returning({ id: gallery.id });
+      .where(eq(gallery.id, id));
 
-    if (result.length === 0) {
+    if (result[0].affectedRows === 0) {
       return NextResponse.json({ success: false, error: 'Gallery item not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: { id } });
   } catch (error: any) {
     console.error('[api/admin/gallery] PUT error:', error);
     return NextResponse.json({ success: false, error: 'Failed to update gallery item' }, { status: 500 });
@@ -88,8 +87,8 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: 'Missing id' }, { status: 400 });
     }
 
-    const result = await db.delete(gallery).where(eq(gallery.id, id));
-    return NextResponse.json({ success: result.count > 0 });
+    const result = await db.delete(gallery).where(eq(gallery.id, Number(id)));
+    return NextResponse.json({ success: result[0].affectedRows > 0 });
   } catch (error: any) {
     console.error('[api/admin/gallery] DELETE error:', error);
     return NextResponse.json({ success: false, error: 'Failed to delete gallery item' }, { status: 500 });

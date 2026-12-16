@@ -19,7 +19,7 @@ export function RouteCard({ route, locale }: RouteCardProps) {
           <span className="bn" lang="bn">{route.title.bn}</span>
           <span className="en" lang="en">{route.title.en}</span>
         </span>
-        {route.tag && (
+        {'tag' in route && route.tag && (
           <span className="tagp">
             <span className="bn" lang="bn">{route.tag.bn}</span>
             <span className="en" lang="en">{route.tag.en}</span>
@@ -34,7 +34,7 @@ export function RouteCard({ route, locale }: RouteCardProps) {
               <span className="bn" lang="bn">{step.d.bn}</span>
               <span className="en" lang="en">{step.d.en}</span>
             </span>
-            {step.launches && (
+            {'launches' in step && step.launches && (
               <div className="launches" role="list" aria-label={t({ bn: 'লঞ্চ সময়', en: 'Launch times' })}>
                 {step.launches.map((launch, i) => (
                   <span key={i} className={launch.rec ? 'rec' : ''}>
@@ -44,7 +44,7 @@ export function RouteCard({ route, locale }: RouteCardProps) {
                 ))}
               </div>
             )}
-            {step.extra && (
+            {'extra' in step && step.extra && (
               <p className="d" style={{ marginTop: '0.5rem' }}>
                 <span className="bn" lang="bn">{step.extra.bn}</span>
                 <span className="en" lang="en">{step.extra.en}</span>

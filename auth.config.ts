@@ -5,6 +5,11 @@ import { isAdminEmail } from '@/lib/admin';
 // this object is fed to the middleware so admin pages can read the JWT
 // session on the edge. The Credentials provider is added in ./auth.ts.
 export const authConfig: NextAuthConfig = {
+  // We run behind an aaPanel nginx reverse proxy on the VPS, so the app sees
+  // the forwarded Host header rather than a literal localhost. trustHost tells
+  // next-auth to trust that header instead of rejecting every request with
+  // UntrustedHost.
+  trustHost: true,
   session: { strategy: 'jwt' },
   pages: { signIn: '/admin/login' },
   providers: [],

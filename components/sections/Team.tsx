@@ -1,12 +1,12 @@
 'use client';
 
 import { bi, type Locale } from '@/lib/bilingual';
-import { TeamCard } from '@/components/ui/TeamCard';
+import { TeamCard, TeamGrid } from '@/components/ui/TeamCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface TeamSectionProps {
   teamMembers: { name: string; role: string; phone: string; image: string }[];
-  head: any;
+  head?: any;
   locale: Locale;
 }
 

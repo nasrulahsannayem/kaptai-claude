@@ -14,8 +14,8 @@ export async function POST(request: Request) {
     const input = normalizeTeamInput(body);
     if ('error' in input) return NextResponse.json({ success: false, error: input.error }, { status: 400 });
 
-    const result = await db.insert(teamMembers).values(input).returning({ id: teamMembers.id });
-    return NextResponse.json({ success: true, data: result[0] });
+    const result = await db.insert(teamMembers).values(input);
+    return NextResponse.json({ success: true, data: { id: result[0].insertId } });
   } catch (error: any) {
     console.error('[api/admin/team] POST error:', error);
     return NextResponse.json({ success: false, error: 'Failed to add team member' }, { status: 500 });

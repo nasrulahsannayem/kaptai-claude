@@ -15,8 +15,7 @@ export async function POST(request: Request) {
 
     await db.insert(settings)
       .values({ key, value })
-      .onConflictDoUpdate({
-        target: settings.key,
+      .onDuplicateKeyUpdate({
         set: { value, updatedAt: new Date() }
       });
 

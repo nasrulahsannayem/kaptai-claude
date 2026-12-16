@@ -9,12 +9,6 @@ export async function GET(request: Request) {
   if (guard) return guard;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const category = searchParams.get('category');
-    if (category) {
-      const rows = await db.select().from(meals).where(eq(meals.category, category));
-      return NextResponse.json({ success: true, data: rows });
-    }
     const rows = await db.select().from(meals);
     return NextResponse.json({ success: true, data: rows });
   } catch (error: any) {
@@ -29,22 +23,23 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { name, category, price, descriptionBn, descriptionEn, image } = body;
+    const { icon, bnTitle, enTitle, bnTime, enTime, bnMenu, enMenu } = body;
 
-    if (!name || !category) {
-      return NextResponse.json({ success: false, error: 'Missing required fields: name, category' }, { status: 400 });
+    if (!icon || !bnTitle || !enTitle || !bnTime || !enTime || !bnMenu || !enMenu) {
+      return NextResponse.json({ success: false, error: 'Missing required fields: icon, bnTitle, enTitle, bnTime, enTime, bnMenu, enMenu' }, { status: 400 });
     }
 
     const result = await db.insert(meals).values({
-      name,
-      category,
-      price,
-      descriptionBn,
-      descriptionEn,
-      image,
-    }).returning({ id: meals.id });
+      icon,
+      bnTitle,
+      enTitle,
+      bnTime,
+      enTime,
+      bnMenu,
+      enMenu,
+    });
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: { id: result[0].insertId } });
   } catch (error: any) {
     console.error('[api/admin/meals] POST error:', error);
     return NextResponse.json({ success: false, error: 'Failed to create meal' }, { status: 500 });

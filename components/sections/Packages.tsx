@@ -37,7 +37,7 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
               {POSTERS.map((poster) => (
                 <article key={poster.slug} className="poster reveal" role="listitem">
                   <img
-                    src={`/img/posters/${poster.slug}.jpg`}
+                    src={`/img/packages/${poster.slug}.jpg`}
                     alt={t(poster.title)}
                     loading="lazy"
                     width="400"

@@ -30,14 +30,14 @@ export const SITE = {
 } as const;
 
 export const HERO_SLIDES = [
-  { src: "img/hero/01-camp-milkyway.jpg", w: 1290, h: 1160 },
-  { src: "img/hero/02-act-lake-boats.jpg", w: 1290, h: 1160 },
-  { src: "img/hero/03-jum-main.jpg", w: 1580, h: 1240 },
-  { src: "img/hero/04-tree-couple.jpg", w: 1290, h: 1160 },
+  { src: "01-camp-milkyway.jpg", w: 1290, h: 1160 },
+  { src: "02-act-lake-boats.jpg", w: 1290, h: 1160 },
+  { src: "03-jum-main.jpg", w: 1580, h: 1240 },
+  { src: "04-tree-couple.jpg", w: 1290, h: 1160 },
 ];
 
 export const HERO = {
-  h1: bi("লেকের নীল জল, পাহাড়ের নীরবতা — ", "Blue lake, quiet hills — ") + { bn: "কাপ্তাই ইকো ভ্যালি", en: "Kaptai Eco Valley" },
+  h1: { bn: "লেকের নীল জল, পাহাড়ের নীরবতা — কাপ্তাই ইকো ভ্যালি", en: "Blue lake, quiet hills — Kaptai Eco Valley" },
   sub: bi(
     "রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট। ট্রি হাউজ, কটেজ, জুমঘর বা টেন্ট — থাকুন প্রকৃতির ঠিক মাঝখানে।",
     "A 100% solar-powered eco resort on the shore of Kaptai Lake in Langadu, Rangamati. Tree houses, cottages, jumghors or tents — stay right inside nature."
@@ -382,6 +382,9 @@ export const GALLERY: GalleryItem[] = [
 export function gallerySrc(g: GalleryItem) {
   return g.opt || `img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
 }
+
+export type Experience = (typeof EXPERIENCE)[number];
+export type Meal = (typeof MEALS)[number];
 export function galleryFull(g: GalleryItem) {
   return `img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
 }

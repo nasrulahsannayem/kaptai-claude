@@ -1,7 +1,7 @@
 'use client';
 
 import { bi, type Locale } from '@/lib/bilingual';
-import { VideoCard } from '@/components/ui/VideoCard';
+import { VideoCard, VideoRail } from '@/components/ui/VideoCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface VideosSectionProps {
@@ -50,7 +50,7 @@ export function VideosSection({ locale }: VideosSectionProps) {
         </Reveal>
 
         <Reveal delay={300}>
-          <VideoCard.VideoRail videos={VIDEOS} locale={locale} />
+          <VideoRail videos={VIDEOS} locale={locale} />
         </Reveal>
 
         <Reveal delay={400}>
@@ -61,7 +61,7 @@ export function VideosSection({ locale }: VideosSectionProps) {
         </Reveal>
 
         <Reveal delay={500}>
-          <VideoCard.VideoRail videos={REELS} locale={locale} isReel />
+          <VideoRail videos={REELS} locale={locale} isReel />
         </Reveal>
 
         <Reveal delay={600}>

@@ -30,11 +30,12 @@ export async function POST(request: Request) {
       checkOut: new Date(checkOut),
       guests,
       status: 'pending',
-    }).returning({ id: bookings.id });
+    });
+    const bookingId = result[0].insertId;
 
     try {
       notifyBookingAdmin({
-        id: result[0].id,
+        id: bookingId,
         name,
         email,
         phone,
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: { id: result[0].id },
+      data: { id: bookingId },
       message: 'Booking request submitted successfully. We will contact you shortly.',
     });
   } catch (error: any) {

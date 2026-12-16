@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bi, type Locale, useLang } from '@/lib/bilingual';
+import { bi, type Bi, type Locale, useLang } from '@/lib/bilingual';
 import { type StayType, type StayUnit, FILTERS } from '@/lib/content';
 import Link from 'next/link';
 

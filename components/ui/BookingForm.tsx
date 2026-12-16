@@ -249,7 +249,7 @@ export function BookingForm({ locale, defaultStaySlug = 'tree' }: BookingFormPro
         <span className="bn" lang="bn">অথবা </span>
         <span className="en" lang="en">Or </span>
         <a
-          href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t(SITE.wa_default_bn))}`}
+          href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(SITE.wa_default_bn)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="text-emerald-600 hover:underline font-medium"

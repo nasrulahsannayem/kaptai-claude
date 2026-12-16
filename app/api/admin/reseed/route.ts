@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
-import { reseed } from '@/lib/reseed';
+import * as schema from '@/db/schema';
+import { buildReseedPlan } from '@/lib/reseed';
 import { requireAdmin } from '@/lib/api-guard';
-import { eq } from 'drizzle-orm';
 
 export async function POST(request: Request) {
   const guard = await requireAdmin();
@@ -13,8 +13,11 @@ export async function POST(request: Request) {
     const plan = buildReseedPlan(body.seed);
 
     for (const { table, rows } of plan) {
+      const targetTable = (schema as Record<string, unknown>)[table];
+      if (!targetTable) continue;
       for (const row of rows) {
-        await db.insert(Table(table)).values(row);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await db.insert(targetTable as any).values(row as any);
       }
     }
 

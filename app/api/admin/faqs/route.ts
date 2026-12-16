@@ -41,9 +41,9 @@ export async function POST(request: Request) {
       qEn,
       aBn,
       aEn,
-    }).returning({ id: faqs.id });
+    });
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: { id: result[0].insertId } });
   } catch (error: any) {
     console.error('[api/admin/faqs] POST error:', error);
     return NextResponse.json({ success: false, error: 'Failed to create FAQ' }, { status: 500 });
@@ -73,14 +73,13 @@ export async function PUT(request: Request) {
 
     const result = await db.update(faqs)
       .set({ cat, qBn, qEn, aBn, aEn })
-      .where(eq(faqs.id, id))
-      .returning({ id: faqs.id });
+      .where(eq(faqs.id, id));
 
-    if (result.length === 0) {
+    if (result[0].affectedRows === 0) {
       return NextResponse.json({ success: false, error: 'FAQ not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: { id } });
   } catch (error: any) {
     console.error('[api/admin/faqs] PUT error:', error);
     return NextResponse.json({ success: false, error: 'Failed to update FAQ' }, { status: 500 });
@@ -104,13 +103,9 @@ export async function DELETE(request: Request) {
     }
 
     const result = await db.delete(faqs).where(eq(faqs.id, id));
-    return NextResponse.json({ success: result.count > 0 });
+    return NextResponse.json({ success: result[0].affectedRows > 0 });
   } catch (error: any) {
     console.error('[api/admin/faqs] DELETE error:', error);
     return NextResponse.json({ success: false, error: 'Failed to delete FAQ' }, { status: 500 });
   }
-}
-
-function inputToObject(body: any): Promise<{ faqId: string; cat: string; qBn: string; qEn: string; aBn: string; aEn: string }> {
-  return Promise.resolve({ faqId: '', cat: '', qBn: '', qEn: '', aBn: '', aEn: '' });
 }

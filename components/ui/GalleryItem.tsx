@@ -88,7 +88,7 @@ export function GalleryCategoryFilter({ locale, onCategoryChange }: { locale: Lo
         <span className="bn" lang="bn">সব</span>
         <span className="en" lang="en">All</span>
       </button>
-      {GAL_CATS.map(([cat, label]) => (
+      {GAL_CATS.map(([cat, label]: [string, { bn: string; en: string }]) => (
         <button
           key={cat}
           onClick={() => handleCategoryClick(cat)}

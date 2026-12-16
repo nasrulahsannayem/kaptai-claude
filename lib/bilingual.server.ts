@@ -34,8 +34,8 @@ export function getLocaleSync(): Locale {
   // This is a fallback for sync Server Component contexts.
   // In practice, prefer the async getLocale().
   try {
-    const cookieStore = cookies();
-    const value = cookieStore.get(LANG_COOKIE)?.value;
+    const cookieStore = cookies() as unknown as { get?: (name: string) => { value?: string } };
+    const value = cookieStore?.get?.(LANG_COOKIE)?.value;
     if (value === 'bn' || value === 'en') return value;
   } catch {
     // cookies() not available in this context

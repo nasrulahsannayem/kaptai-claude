@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
+import { bi, type Bi, type Locale } from '@/lib/bilingual';
 import { type Faq } from '@/lib/content';
 
 interface FaqAccordionProps {

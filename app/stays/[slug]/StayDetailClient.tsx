@@ -285,11 +285,11 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
                   <span className="en" lang="en">What's Included</span>
                 </h2>
                 <ul className="ticks mt-4">
-                  {stayType.extra_inc.length > 0 ? stayType.extra_inc : [
+                  {(stayType.extra_inc.length > 0 ? stayType.extra_inc : [
                     { icon: 'utensils', text: { bn: '৩ বেলার খাবার ও এক বেলার নাস্তা', en: '3 meals + 1 evening snack' } },
                     { icon: 'boat', text: { bn: 'কাট্টলী বাজার থেকে বোটে পিক-আপ ও ড্রপ', en: 'Boat pick-up & drop from Kattoli Bazar' } },
                     { icon: 'waves', text: { bn: 'লেকে সুইমিং, গেমস, হ্যামক ও ক্যাম্পফায়ার', en: 'Lake swimming, games, hammocks & campfire' } },
-                  ].map((item, i) => (
+                  ]).map((item, i) => (
                     <li key={i}>
                       <svg className="i" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>
                       <span>
@@ -321,7 +321,7 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
 
                 <div className="btns">
                   <a
-                    href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t(SITE.wa_default_bn))}`}
+                    href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(SITE.wa_default_bn)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-wa btn-block"

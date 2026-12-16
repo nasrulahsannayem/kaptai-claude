@@ -1,23 +1,23 @@
-import { pgTable, serial, text, jsonb, timestamp, integer, boolean } from 'drizzle-orm/pg-core';
+import { mysqlTable, int, varchar, text, json, timestamp, boolean } from 'drizzle-orm/mysql-core';
 
-export const settings = pgTable('settings', {
-  id: serial('id').primaryKey(),
-  key: text('key').notNull().unique(),
-  value: jsonb('value').notNull(),
+export const settings = mysqlTable('settings', {
+  id: int('id').autoincrement().primaryKey(),
+  key: varchar('key', { length: 191 }).notNull().unique(),
+  value: json('value').notNull(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-export const stays = pgTable('stays', {
-  id: serial('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
+export const stays = mysqlTable('stays', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 191 }).notNull().unique(),
   cat: text('cat').notNull(),
   badgeBn: text('badge_bn').notNull(),
   badgeEn: text('badge_en').notNull(),
   icon: text('icon').notNull(),
   taglineBn: text('tagline_bn').notNull(),
   taglineEn: text('tagline_en').notNull(),
-  descBn: jsonb('desc_bn').notNull(),
-  descEn: jsonb('desc_en').notNull(),
+  descBn: json('desc_bn').notNull(),
+  descEn: json('desc_en').notNull(),
   capBn: text('cap_bn'),
   capEn: text('cap_en'),
   attached: boolean('attached').default(false),
@@ -29,37 +29,37 @@ export const stays = pgTable('stays', {
   wifiEn: text('wifi_en'),
   chargeBn: text('charge_bn'),
   chargeEn: text('charge_en'),
-  priceAmt: integer('price_amt').notNull(),
+  priceAmt: int('price_amt').notNull(),
   priceUnitBn: text('price_unit_bn').notNull(),
   priceUnitEn: text('price_unit_en').notNull(),
   pricePrefix: boolean('price_prefix').default(false),
-  extraKnow: jsonb('extra_know'), // Array of [icon, [bn, en]]
-  extraInc: jsonb('extra_inc'), // Array of [icon, [bn, en]]
+  extraKnow: json('extra_know'), // Array of [icon, [bn, en]]
+  extraInc: json('extra_inc'), // Array of [icon, [bn, en]]
 });
 
-export const stayUnits = pgTable('stay_units', {
-  id: serial('id').primaryKey(),
-  stayId: integer('stay_id').references(() => stays.id),
-  slug: text('slug').notNull().unique(),
+export const stayUnits = mysqlTable('stay_units', {
+  id: int('id').autoincrement().primaryKey(),
+  stayId: int('stay_id').references(() => stays.id),
+  slug: varchar('slug', { length: 191 }).notNull().unique(),
   nameBn: text('name_bn').notNull(),
   nameEn: text('name_en').notNull(),
-  photos: jsonb('photos').notNull(), // Array of strings
+  photos: json('photos').notNull(), // Array of strings
   capBn: text('cap_bn'),
   capEn: text('cap_en'),
-  rows: jsonb('rows'), // Array of [label, price, unit_str, is_highlight]
+  rows: json('rows'), // Array of [label, price, unit_str, is_highlight]
 });
 
-export const posters = pgTable('posters', {
-  id: serial('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
+export const posters = mysqlTable('posters', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 191 }).notNull().unique(),
   bn: text('bn').notNull(),
   en: text('en').notNull(),
   hintBn: text('hint_bn').notNull(),
   hintEn: text('hint_en').notNull(),
 });
 
-export const meals = pgTable('meals', {
-  id: serial('id').primaryKey(),
+export const meals = mysqlTable('meals', {
+  id: int('id').autoincrement().primaryKey(),
   icon: text('icon').notNull(),
   bnTitle: text('bn_title').notNull(),
   enTitle: text('en_title').notNull(),
@@ -69,36 +69,36 @@ export const meals = pgTable('meals', {
   enMenu: text('en_menu').notNull(),
 });
 
-export const gallery = pgTable('gallery', {
-  id: serial('id').primaryKey(),
-  key: text('key').notNull().unique(),
+export const gallery = mysqlTable('gallery', {
+  id: int('id').autoincrement().primaryKey(),
+  key: varchar('key', { length: 191 }).notNull().unique(),
   cat: text('cat').notNull(),
   captionBn: text('caption_bn'),
   captionEn: text('caption_en'),
-  displayOrder: integer('display_order').default(0),
+  displayOrder: int('display_order').default(0),
 });
 
-export const faqs = pgTable('faqs', {
-  id: serial('id').primaryKey(),
+export const faqs = mysqlTable('faqs', {
+  id: int('id').autoincrement().primaryKey(),
   cat: text('cat').notNull(),
-  faqId: text('faq_id').notNull().unique(),
+  faqId: varchar('faq_id', { length: 191 }).notNull().unique(),
   qBn: text('q_bn').notNull(),
   qEn: text('q_en').notNull(),
   aBn: text('a_bn').notNull(),
   aEn: text('a_en').notNull(),
 });
 
-export const teamMembers = pgTable('team_members', {
-  id: serial('id').primaryKey(),
+export const teamMembers = mysqlTable('team_members', {
+  id: int('id').autoincrement().primaryKey(),
   name: text('name').notNull(),
   role: text('role').notNull(),
   phone: text('phone').notNull(),
   image: text('image').notNull(),
-  displayOrder: integer('display_order').default(0),
+  displayOrder: int('display_order').default(0),
 });
 
-export const experiences = pgTable('experiences', {
-  id: serial('id').primaryKey(),
+export const experiences = mysqlTable('experiences', {
+  id: int('id').autoincrement().primaryKey(),
   photo: text('photo').notNull(),
   icon: text('icon').notNull(),
   bnTitle: text('bn_title').notNull(),
@@ -107,20 +107,20 @@ export const experiences = pgTable('experiences', {
   enText: text('en_text').notNull(),
 });
 
-export const bookings = pgTable('bookings', {
-  id: serial('id').primaryKey(),
+export const bookings = mysqlTable('bookings', {
+  id: int('id').autoincrement().primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull(),
   phone: text('phone').notNull(),
   staySlug: text('stay_slug').notNull(),
   checkIn: timestamp('check_in').notNull(),
   checkOut: timestamp('check_out').notNull(),
-  guests: integer('guests').notNull(),
+  guests: int('guests').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   status: text('status').default('pending'),
 });
 
-export const adminUsers = pgTable('admin_users', {
-  id: serial('id').primaryKey(),
-  email: text('email').notNull().unique(),
+export const adminUsers = mysqlTable('admin_users', {
+  id: int('id').autoincrement().primaryKey(),
+  email: varchar('email', { length: 191 }).notNull().unique(),
 });

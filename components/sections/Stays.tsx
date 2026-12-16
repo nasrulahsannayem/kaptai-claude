@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
+import { bi, type Bi, type Locale } from '@/lib/bilingual';
+import { type StayType, type StayUnit } from '@/lib/content';
 import { StayCard, StayFilterChips } from '@/components/ui/StayCard';
 import { Reveal, StaggeredReveal } from '@/components/ui/Reveal';
 

@@ -1,0 +1,26 @@
+{
+  "name": "Kaptai Eco Valley",
+  "short_name": "Kaptai Eco",
+  "description": "100% solar-powered eco resort on Kaptai Lake, Langadu, Rangamati — tree houses, cottages, jumghors and tents.",
+  "id": "kaptaiecovalley.com",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f2a2c",
+  "theme_color": "#0f2a2c",
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

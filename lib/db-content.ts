@@ -128,11 +128,11 @@ export async function getStayTypes(): Promise<Record<string, StayType>> {
           icon: stay.icon,
           tagline: { bn: stay.taglineBn, en: stay.taglineEn },
           desc: [
-            { bn: stay.descBn[0], en: stay.descEn[0] },
-            { bn: stay.descBn[1], en: stay.descEn[1] },
+            { bn: (stay.descBn as string[])[0] ?? '', en: (stay.descEn as string[])[0] ?? '' },
+            { bn: (stay.descBn as string[])[1] ?? '', en: (stay.descEn as string[])[1] ?? '' },
           ],
           cap: { bn: stay.capBn ?? '', en: stay.capEn ?? '' },
-          attached: stay.attached,
+          attached: Boolean(stay.attached),
           wash: { bn: stay.washBn ?? '', en: stay.washEn ?? '' },
           power: stay.powerBn ? { bn: stay.powerBn, en: stay.powerEn ?? '' } : null,
           wifi: { bn: stay.wifiBn ?? '', en: stay.wifiEn ?? '' },
@@ -140,14 +140,14 @@ export async function getStayTypes(): Promise<Record<string, StayType>> {
           price: {
             amt: stay.priceAmt,
             unit: { bn: stay.priceUnitBn, en: stay.priceUnitEn },
-            prefix: stay.pricePrefix,
+            prefix: Boolean(stay.pricePrefix),
           },
           rows: [],
-          extra_know: stay.extraKnow
-            ? stay.extraKnow.map((k: any) => ({ icon: k[0], text: { bn: k[1][0], en: k[1][1] } }))
+          extra_know: Array.isArray(stay.extraKnow)
+            ? stay.extraKnow.map((k: [string, [string, string]]) => ({ icon: k[0], text: { bn: k[1][0], en: k[1][1] } }))
             : [],
-          extra_inc: stay.extraInc
-            ? stay.extraInc.map((k: any) => ({ icon: k[0], text: { bn: k[1][0], en: k[1][1] } }))
+          extra_inc: Array.isArray(stay.extraInc)
+            ? stay.extraInc.map((k: [string, [string, string]]) => ({ icon: k[0], text: { bn: k[1][0], en: k[1][1] } }))
             : [],
           poster: stay.slug,
         };
@@ -176,8 +176,8 @@ export async function getStayUnitsByStayId(stayId: number): Promise<StayUnit[]> 
         type: '',
         name: { bn: u.nameBn, en: u.nameEn },
         cap: u.capBn ? { bn: u.capBn, en: u.capEn ?? '' } : undefined,
-        rows: u.rows ?? undefined,
-        photos: u.photos ?? [],
+        rows: (u.rows as StayUnit['rows']) ?? undefined,
+        photos: (u.photos as StayUnit['photos']) ?? [],
       }));
     }
   } catch (error) {
@@ -212,8 +212,8 @@ export async function getStayUnits(): Promise<StayUnit[]> {
           type,
           name: { bn: u.nameBn, en: u.nameEn },
           cap: u.capBn ? { bn: u.capBn, en: u.capEn ?? '' } : undefined,
-          rows: u.rows ?? undefined,
-          photos: u.photos ?? [],
+          rows: (u.rows as StayUnit['rows']) ?? undefined,
+          photos: (u.photos as StayUnit['photos']) ?? [],
         };
       });
     }
@@ -316,7 +316,7 @@ export async function getGallery(): Promise<GalleryItem[]> {
     const dbGallery = await db.select().from(gallery).orderBy(asc(gallery.displayOrder));
     if (dbGallery.length > 0) {
       return dbGallery.map((g) => ({
-        n: String(g.displayOrder + 1).padStart(2, '0'),
+        n: String((g.displayOrder ?? 0) + 1).padStart(2, '0'),
         key: g.key,
         cat: g.cat,
         cap: { bn: g.captionBn ?? '', en: g.captionEn ?? '' },

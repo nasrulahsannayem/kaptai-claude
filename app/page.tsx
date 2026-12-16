@@ -1,3 +1,4 @@
+import { type Bi } from '@/lib/bilingual';
 import { getLocale } from '@/lib/bilingual.server';
 import { getPageContent } from '@/lib/db-content';
 import { Navbar } from '@/components/ui/Navbar';
@@ -27,7 +28,7 @@ export default async function HomePage() {
         <StaysSection
           types={content.TYPES}
           units={content.UNITS}
-          filters={content.FILTERS}
+          filters={content.FILTERS as [string, Bi][]}
           head={content.STAY_HEAD}
           locale={locale}
         />
@@ -40,11 +41,11 @@ export default async function HomePage() {
         <BookingSection locale={locale} />
         <FAQSection
           faqs={content.FAQ}
-          categories={content.FAQ_CATS}
+          categories={content.FAQ_CATS as [string, Bi][]}
           head={content.FAQ_HEAD}
           locale={locale}
         />
-        <TeamSection teamMembers={content.TEAM_MEMBERS} locale={locale} />
+        <TeamSection teamMembers={content.TEAM_MEMBERS} head={(content as Record<string, unknown>).TEAM_HEAD} locale={locale} />
         <DocumentsSection locale={locale} />
       </main>
       <Footer />

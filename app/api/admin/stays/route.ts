@@ -33,17 +33,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const createdStay = await db.insert(stays).values(stayData).returning();
+  const createdStay = await db.insert(stays).values(stayData);
+  const createdId = createdStay[0].insertId;
 
   if (Array.isArray(units) && units.length) {
     const insertableUnits = units.map((u: any) => ({
       ...u,
-      stayId: createdStay[0].id,
+      stayId: createdId,
     }));
     await db.insert(stayUnits).values(insertableUnits);
   }
 
-  return NextResponse.json({ success: true, id: createdStay[0].id });
+  return NextResponse.json({ success: true, id: createdId });
 }
 
 export async function PUT(request: Request) {
