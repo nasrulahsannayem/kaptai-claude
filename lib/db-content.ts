@@ -58,8 +58,9 @@ export const REVALIDATE_TIME = 3600;
 export async function getSettings() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'site'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch site settings from DB, using seed:', error);
@@ -73,8 +74,9 @@ export async function getSettings() {
 export async function getHeroSlides() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'hero_slides'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch hero slides from DB, using seed:', error);
@@ -88,8 +90,9 @@ export async function getHeroSlides() {
 export async function getHero() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'hero'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch hero from DB, using seed:', error);
@@ -103,8 +106,9 @@ export async function getHero() {
 export async function getFilters() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'filters'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch filters from DB, using seed:', error);
@@ -264,8 +268,9 @@ export async function getExperiences() {
 export async function getEcoStrip() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'eco_strip'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch eco strip from DB, using seed:', error);
@@ -299,8 +304,9 @@ export async function getMeals() {
 export async function getGalleryCats() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'gallery_cats'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch gallery cats from DB, using seed:', error);
@@ -334,8 +340,9 @@ export async function getGallery(): Promise<GalleryItem[]> {
 export async function getFaqCats() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'faq_cats'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch FAQ cats from DB, using seed:', error);
@@ -369,8 +376,9 @@ export async function getFaqs(): Promise<Faq[]> {
 export async function getBooking() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'booking'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch booking from DB, using seed:', error);
@@ -384,8 +392,9 @@ export async function getBooking() {
 export async function getReach() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'reach'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch reach from DB, using seed:', error);
@@ -399,8 +408,9 @@ export async function getReach() {
 export async function getCta() {
   try {
     const result = await db.select().from(settings).where(eq(settings.key, 'cta'));
-    if (result.length > 0) {
-      return result[0].value;
+    if (result.length > 0 && result[0].value) {
+      const val = result[0].value;
+      return Array.isArray(val) ? val : Object.entries(val as Record<string, Bi>);
     }
   } catch (error) {
     console.warn('[db-content] Failed to fetch CTA from DB, using seed:', error);
