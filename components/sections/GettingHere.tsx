@@ -1,9 +1,11 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
+import { useState } from 'react';
+import { type Locale } from '@/lib/bilingual';
 import { REACH, SITE } from '@/lib/content';
 import { RouteCard } from '@/components/ui/RouteCard';
 import { Reveal } from '@/components/ui/Reveal';
+import { Lightbox } from '@/components/ui/Lightbox';
 
 interface GettingHereSectionProps {
   locale: Locale;
@@ -11,6 +13,7 @@ interface GettingHereSectionProps {
 
 export function GettingHereSection({ locale }: GettingHereSectionProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
+  const [mapOpen, setMapOpen] = useState(false);
 
   return (
     <section id="reach" className="section section--mist" aria-labelledby="reach-heading">
@@ -35,9 +38,14 @@ export function GettingHereSection({ locale }: GettingHereSectionProps) {
         <Reveal delay={200}>
           <div className="reach">
             {/* Route Poster */}
-            <div className="route-poster-wrapper">
+            <button
+              type="button"
+              className="route-poster"
+              onClick={() => setMapOpen(true)}
+              aria-label={t({ bn: 'রুট ম্যাপ বড় করে দেখুন', en: 'Open route map full-size' })}
+            >
               <img
-                src="/img/route-map.jpg"
+                src="/img/packages/route-thumb.jpg"
                 alt={t({ bn: 'রুট ম্যাপ', en: 'Route map' })}
                 loading="lazy"
                 width="800"
@@ -48,7 +56,7 @@ export function GettingHereSection({ locale }: GettingHereSectionProps) {
                 <span className="bn" lang="bn">বড় দেখুন</span>
                 <span className="en" lang="en">Zoom to view</span>
               </div>
-            </div>
+            </button>
 
             {/* Route Cards */}
             <div>
@@ -60,29 +68,56 @@ export function GettingHereSection({ locale }: GettingHereSectionProps) {
 
         <Reveal delay={400}>
           {/* Callout */}
-          <div className="callout" role="note" aria-label={t({ bn: 'গুরুত্বপূর্ণ নির্দেশনা', en: 'Important notice' })}>
+          <div className="callout mt-6" role="note" aria-label={t({ bn: 'গুরুত্বপূর্ণ নির্দেশনা', en: 'Important notice' })}>
             <svg className="i" aria-hidden="true"><use href="#i-map-pin"/></svg>
-            <p>
-              <span className="bn" lang="bn">{REACH.callout.bn} <a href="tel:{SITE.phone_intl}" className="underline">{SITE.phone_display}</a></span>
-              <span className="en" lang="en">{REACH.callout.en} <a href="tel:{SITE.phone_intl}" className="underline">{SITE.phone_display}</a></span>
+            <p className="mb-0">
+              <span className="bn" lang="bn">{REACH.callout.bn}</span>
+              <span className="en" lang="en">{REACH.callout.en}</span>
+              <a href={`tel:${SITE.phone_intl}`} className="underline font-semibold">{SITE.phone_display}</a>
             </p>
           </div>
         </Reveal>
 
         <Reveal delay={500}>
-          {/* Google Maps Embed */}
-          <div style={{ aspectRatio: '16/9' }}>
-            <iframe
-              title={t({ bn: 'কাপ্তাই ইকো ভ্যালি মানচিত্র', en: 'Kaptai Eco Valley map' })}
-              src={SITE.mapsUrl}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              style={{ width: '100%', height: '100%', border: 0, borderRadius: '20px' }}
-              allowFullScreen
-            ></iframe>
+          {/* Map Link Card */}
+          <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm border border-black/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="font-display text-xl text-[var(--ink)]">
+                <span className="bn" lang="bn">গুগল ম্যাপে অবস্থান দেখুন</span>
+                <span className="en" lang="en">Find us on Google Maps</span>
+              </h3>
+              <p className="text-sm text-[var(--muted)] mt-1 mb-0">
+                <span className="bn" lang="bn">{SITE.address_bn}</span>
+                <span className="en" lang="en">{SITE.address_en}</span>
+              </p>
+            </div>
+            <a
+              href={SITE.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-line btn-sm"
+            >
+              <svg className="i" aria-hidden="true"><use href="#i-map-pin"/></svg>
+              <span className="bn" lang="bn">ম্যাপ খুলুন</span>
+              <span className="en" lang="en">Open map</span>
+            </a>
           </div>
         </Reveal>
       </div>
+
+      <Lightbox
+        isOpen={mapOpen}
+        onClose={() => setMapOpen(false)}
+        images={[
+          {
+            src: '/img/packages/route.jpg',
+            alt: t({ bn: 'রুট ম্যাপ', en: 'Route map' }),
+            caption: { bn: 'যাতায়াত রুট ম্যাপ', en: 'Route map' },
+          },
+        ]}
+        initialIndex={0}
+        locale={locale}
+      />
     </section>
   );
 }

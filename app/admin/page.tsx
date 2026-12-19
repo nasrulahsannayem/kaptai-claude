@@ -54,11 +54,14 @@ export default function AdminDashboard() {
       const data = await res.json();
       if (data.success) {
         setMessage(t({ bn: 'সেটিংস সফলভাবে সংরক্ষিত!', en: 'Settings saved successfully!' }));
+      } else if (data.code === 'DB_UNAVAILABLE') {
+        setMessage(t({ bn: 'ডাটাবেস এখন সংযুক্ত নয়। সংরক্ষণ করতে MySQL সংযোগ চালু করুন।', en: 'Database is not connected. Configure MySQL to save changes.' }));
       } else {
-        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + data.error);
+        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + (data.error || t({ bn: 'ব্যর্থ হয়েছে', en: 'Request failed' })));
       }
-    } catch (err: any) {
-      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + msg);
     }
   }
 
@@ -73,14 +76,17 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (data.success) {
-        setMessage(t({ bn: 'টিম মেম্বার যোগ করা হয়েছে!', en: 'Team member added!' }));
+        setMessage(t({ bn: 'টিম মেম্বার যোগ করা হয়েছে!', en: 'Team member added!' }));
         setNewMember({ name: '', role: '', phone: '', image: '', displayOrder: 0 });
         fetchDashboardData();
+      } else if (data.code === 'DB_UNAVAILABLE') {
+        setMessage(t({ bn: 'ডাটাবেস এখন সংযুক্ত নয়। সংরক্ষণ করতে MySQL সংযোগ চালু করুন।', en: 'Database is not connected. Configure MySQL to save changes.' }));
       } else {
-        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + data.error);
+        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + (data.error || t({ bn: 'ব্যর্থ হয়েছে', en: 'Request failed' })));
       }
-    } catch (err: any) {
-      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + msg);
     }
   }
 
@@ -94,9 +100,38 @@ export default function AdminDashboard() {
   }
 
   return (
-    <>
+    <div className="space-y-6">
+      <div className="flex gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label={t({ bn: 'ড্যাশবোর্ড সেকশন', en: 'Dashboard sections' })}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'settings'}
+          onClick={() => setActiveTab('settings')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            activeTab === 'settings'
+              ? 'bg-emerald-600 text-white'
+              : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+          }`}
+        >
+          {t({ bn: 'সাধারণ সেটিংস', en: 'General Settings' })}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'team'}
+          onClick={() => setActiveTab('team')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            activeTab === 'team'
+              ? 'bg-emerald-600 text-white'
+              : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+          }`}
+        >
+          {t({ bn: 'টিম মেম্বার', en: 'Team Members' })}
+        </button>
+      </div>
+
       {message && (
-        <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md">
+        <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md" role="status">
           {message}
         </div>
       )}
@@ -218,6 +253,6 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

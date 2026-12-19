@@ -1,13 +1,13 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { bi, type Locale } from '@/lib/bilingual';
+import { isAdminEmail } from '@/lib/admin';
 import { getLocale } from '@/lib/bilingual.server';
 
 export default async function AdminTeamPage() {
   const session = await auth();
   const locale = await getLocale();
 
-  if (!session?.user?.email) {
+  if (!session?.user?.email || !isAdminEmail(session.user.email)) {
     redirect('/admin/login');
   }
 

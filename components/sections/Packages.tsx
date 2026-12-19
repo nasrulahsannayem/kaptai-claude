@@ -1,8 +1,10 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
+import { useRef, useState } from 'react';
+import { type Locale } from '@/lib/bilingual';
 import { PACKAGE_HEAD, POSTERS } from '@/lib/content';
-import { Reveal, StaggeredReveal } from '@/components/ui/Reveal';
+import { Reveal } from '@/components/ui/Reveal';
+import { Lightbox } from '@/components/ui/Lightbox';
 
 interface PackagesSectionProps {
   locale: Locale;
@@ -10,6 +12,21 @@ interface PackagesSectionProps {
 
 export function PackagesSection({ locale }: PackagesSectionProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
+  const railRef = useRef<HTMLDivElement>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+
+  const posterImages = POSTERS.map((poster) => ({
+    src: `/img/packages/${poster.slug}.jpg`,
+    alt: t(poster.title),
+    caption: poster.title,
+  }));
+
+  const scrollRail = (dir: -1 | 1) => {
+    const el = railRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.min(el.clientWidth * 0.8, 340), behavior: 'smooth' });
+  };
 
   return (
     <section id="packages" className="section" aria-labelledby="packages-heading">
@@ -31,13 +48,28 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
           </div>
         </Reveal>
 
-        <StaggeredReveal baseDelay={200} staggerDelay={100}>
+        <Reveal delay={200}>
           <div className="rail-wrap">
-            <div className="rail" role="list" aria-label={t({ bn: 'প্যাকেজ কার্ড', en: 'Package cards' })}>
-              {POSTERS.map((poster) => (
-                <article key={poster.slug} className="poster reveal" role="listitem">
+            <div
+              ref={railRef}
+              className="rail"
+              role="list"
+              aria-label={t({ bn: 'প্যাকেজ কার্ড', en: 'Package cards' })}
+            >
+              {POSTERS.map((poster, i) => (
+                <button
+                  key={poster.slug}
+                  type="button"
+                  className="poster"
+                  role="listitem"
+                  onClick={() => {
+                    setLightboxIndex(i);
+                    setLightboxOpen(true);
+                  }}
+                  aria-label={t({ bn: `${poster.title.bn} বড় করে দেখুন`, en: `View ${poster.title.en} full-size` })}
+                >
                   <img
-                    src={`/img/packages/${poster.slug}.jpg`}
+                    src={`/img/packages/${poster.slug}-thumb.jpg`}
                     alt={t(poster.title)}
                     loading="lazy"
                     width="400"
@@ -50,15 +82,29 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
                     </span>
                     <svg className="i" aria-hidden="true"><use href="#i-zoom-in"/></svg>
                   </div>
-                </article>
+                </button>
               ))}
             </div>
-            <div className="rail-ctrl" aria-label={t({ bn: 'কэрাসেল নেভিগেশন', en: 'Carousel navigation' })}>
-              <button className="round" aria-label={t({ bn: 'পূর্বের', en: 'Previous' })}><svg className="i"><use href="#i-chevron-left"/></svg></button>
-              <button className="round" aria-label={t({ bn: 'পরবর্তী', en: 'Next' })}><svg className="i"><use href="#i-chevron-right"/></svg></button>
+            <div className="rail-ctrl" aria-label={t({ bn: 'ক্যারোসেল নেভিগেশন', en: 'Carousel navigation' })}>
+              <button
+                type="button"
+                className="round"
+                onClick={() => scrollRail(-1)}
+                aria-label={t({ bn: 'পূর্বের', en: 'Previous' })}
+              >
+                <svg className="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+              </button>
+              <button
+                type="button"
+                className="round"
+                onClick={() => scrollRail(1)}
+                aria-label={t({ bn: 'পরবর্তী', en: 'Next' })}
+              >
+                <svg className="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+              </button>
             </div>
           </div>
-        </StaggeredReveal>
+        </Reveal>
 
         <Reveal delay={400}>
           <p className="hint">
@@ -68,6 +114,14 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
           </p>
         </Reveal>
       </div>
+
+      <Lightbox
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        images={posterImages}
+        initialIndex={lightboxIndex}
+        locale={locale}
+      />
     </section>
   );
 }

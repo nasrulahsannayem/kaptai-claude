@@ -1,12 +1,16 @@
 'use client';
 
-import { bi, type Locale, useLang } from '@/lib/bilingual';
+import { useLang } from '@/lib/bilingual';
 import { SITE, FOOTER_EXPLORE } from '@/lib/content';
 import Link from 'next/link';
 
 export function Footer() {
   const { lang } = useLang();
   const t = (obj: { bn: string; en: string }) => obj[lang];
+  const waHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
+    lang === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en
+  )}`;
+  const year = new Date().getFullYear();
 
   return (
     <>
@@ -22,7 +26,7 @@ export function Footer() {
             </div>
             <div className="btns">
               <a
-                href={`https://wa.me/${SITE.whatsapp}`}
+                href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-wa"
@@ -34,7 +38,7 @@ export function Footer() {
                 <span className="en" lang="en">Book on WhatsApp</span>
               </a>
               <a
-                href="tel:+8801577299381"
+                href={`tel:${SITE.phone_intl}`}
                 className="btn btn-line"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -55,12 +59,22 @@ export function Footer() {
             {/* Brand */}
             <div className="foot-brand-col">
               <div className="foot-brand">
-                <svg className="w-12 h-12 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v12M4 8h12M4 12h12M4 16h12M4 20h12" />
-                </svg>
+                <img
+                  src="/img/logo.png"
+                  alt=""
+                  width={48}
+                  height={48}
+                  className="rounded-full object-cover"
+                />
                 <div>
-                  <b>Kaptai Eco Valley</b>
-                  <small>{t({ bn: 'লংগদু · রাঙ্গামাটি', en: 'Langadu · Rangamati' })}</small>
+                  <b>
+                    <span className="bn" lang="bn">{SITE.name_bn}</span>
+                    <span className="en" lang="en">{SITE.name_en}</span>
+                  </b>
+                  <small>
+                    <span className="bn" lang="bn">{SITE.location_bn}</span>
+                    <span className="en" lang="en">{SITE.location_en}</span>
+                  </small>
                 </div>
               </div>
               <address className="not-italic text-sm mt-4">
@@ -75,7 +89,7 @@ export function Footer() {
                 <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                 </a>
-                <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+                <a href={waHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.52 3.48A11.915 11.915 0 0012 0C5.373 0 .001 5.373.001 12c0 2.487.806 4.772 2.187 6.644l-1.643 6.644 6.644-1.643A11.916 11.916 0 0020.52 3.48zM12 20.25c3.297 0 6.112-1.13 8.314-3.026l-6.533-6.533a4.078 4.078 0 00-3.213 1.062l-2.011.692-.706 2.045a4.076 4.076 0 001.09 3.268l6.62 6.557A10.008 10.008 0 0012 20.25z"/></svg>
                 </a>
               </div>
@@ -84,10 +98,10 @@ export function Footer() {
             {/* Explore */}
             <nav aria-label={t({ bn: 'এক্সপ্লোর করুন', en: 'Explore' })}>
               <h4>{t({ bn: 'এক্সপ্লোর করুন', en: 'Explore' })}</h4>
-              <ul role="list">
+              <ul role="list" className="list-none p-0 m-0">
                 {FOOTER_EXPLORE.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} className="flex items-start gap-2">
+                    <Link href={`/${item.href}`} className="flex items-start gap-2">
                       <svg className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7"/>
                       </svg>
@@ -104,7 +118,7 @@ export function Footer() {
             {/* Contact */}
             <div>
               <h4>{t({ bn: 'যোগাযোগ', en: 'Contact' })}</h4>
-              <ul role="list" className="space-y-3">
+              <ul role="list" className="space-y-3 list-none p-0 m-0">
                 <li className="flex items-start gap-2">
                   <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
@@ -130,7 +144,7 @@ export function Footer() {
             {/* Hours */}
             <div>
               <h4>{t({ bn: 'ফোন লাইন', en: 'Phone Hours' })}</h4>
-              <ul role="list" className="space-y-2">
+              <ul role="list" className="space-y-2 list-none p-0 m-0">
                 <li className="flex justify-between gap-4">
                   <span className="text-emerald-600"><span className="bn" lang="bn">সকাল ১০টা</span><span className="en" lang="en">10 AM</span></span>
                   <span><span className="bn" lang="bn">রাত ১০টা</span><span className="en" lang="en">10 PM</span></span>
@@ -153,16 +167,16 @@ export function Footer() {
 
           {/* Legal */}
           <div className="legal">
-            <p className="bn" lang="bn">© ২০২৪ কাপ্তাই ইকো ভ্যালি। সর্বস্বত্ব সংরক্ষিত।</p>
-            <p className="en" lang="en">© 2024 Kaptai Eco Valley. All rights reserved.</p>
+            <p className="bn" lang="bn">© {year} কাপ্তাই ইকো ভ্যালি। সর্বস্বত্ব সংরক্ষিত।</p>
+            <p className="en" lang="en">© {year} Kaptai Eco Valley. All rights reserved.</p>
             <div className="flex flex-wrap gap-4">
-              <Link href="/privacy" className="hover:underline">
-                <span className="bn" lang="bn">প্রাইভেসি পলিসি</span>
-                <span className="en" lang="en">Privacy Policy</span>
+              <Link href="/#faq" className="hover:underline">
+                <span className="bn" lang="bn">নিয়ম ও নীতিমালা</span>
+                <span className="en" lang="en">Rules & Policies</span>
               </Link>
-              <Link href="/terms" className="hover:underline">
-                <span className="bn" lang="bn">শর্তাবলী</span>
-                <span className="en" lang="en">Terms of Service</span>
+              <Link href="/#book" className="hover:underline">
+                <span className="bn" lang="bn">বুকিং সহায়তা</span>
+                <span className="en" lang="en">Booking Support</span>
               </Link>
             </div>
           </div>
@@ -172,7 +186,7 @@ export function Footer() {
       {/* FAB - Floating Action Buttons */}
       <div className="fab" aria-label={t({ bn: 'দ্রুত যোগাযোগ', en: 'Quick contact' })}>
         <a
-          href={`https://wa.me/${SITE.whatsapp}`}
+          href={waHref}
           target="_blank"
           rel="noopener noreferrer"
           className="wa"

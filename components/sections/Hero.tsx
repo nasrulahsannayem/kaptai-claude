@@ -77,16 +77,16 @@ export function Hero({ locale }: HeroProps) {
         <Reveal delay={600}>
           <div className="hero-cta">
             <a
-              href={SITE.bookingForm}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#book"
               className="btn btn-primary"
             >
               <span className="bn" lang="bn">এখনই বুক করুন</span>
               <span className="en" lang="en">Book now</span>
             </a>
             <a
-              href={`https://wa.me/${SITE.whatsapp}`}
+              href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
+                locale === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en
+              )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-wa"

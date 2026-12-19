@@ -1,26 +1,26 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
-import { VideoCard, VideoRail } from '@/components/ui/VideoCard';
+import { type Locale } from '@/lib/bilingual';
+import { VideoRail } from '@/components/ui/VideoCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface VideosSectionProps {
   locale: Locale;
 }
 
-// Sample video data - would come from content.ts in production
+// Use existing verified resort photography as video/reel preview posters
 const VIDEOS = [
-  { poster: '/img/videos/act-swim.jpg', title: { bn: 'লেকের পানিতে সুইমিং', en: 'Swimming in the lake' }, url: '#' },
-  { poster: '/img/videos/act-lake-boats.jpg', title: { bn: 'বোটিং', en: 'Boating' }, url: '#' },
-  { poster: '/img/videos/camp-milkyway.jpg', title: { bn: 'ক্যাম্পফায়ার', en: 'Campfire' }, url: '#' },
-  { poster: '/img/videos/act-cricket.jpg', title: { bn: 'ক্রিকেট ও গেমস', en: 'Cricket & games' }, url: '#' },
-  { poster: '/img/videos/camp-hammock.jpg', title: { bn: 'হ্যামক আড্ডা', en: 'Hammock adda' }, url: '#' },
+  { poster: '/img/experience/act-swim.jpg', title: { bn: 'লেকের পানিতে সুইমিং', en: 'Swimming in the lake' }, comingSoon: false },
+  { poster: '/img/experience/act-lake-boats.jpg', title: { bn: 'বোটিং', en: 'Boating' }, comingSoon: false },
+  { poster: '/img/experience/camp-milkyway.jpg', title: { bn: 'ক্যাম্পফায়ার', en: 'Campfire' }, comingSoon: false },
+  { poster: '/img/experience/act-cricket.jpg', title: { bn: 'ক্রিকেট ও গেমস', en: 'Cricket & games' }, comingSoon: false },
+  { poster: '/img/experience/camp-hammock.jpg', title: { bn: 'হ্যামক আড্ডা', en: 'Hammock adda' }, comingSoon: false },
 ];
 
 const REELS = [
-  { poster: '/img/reels/reel-1.jpg', title: { bn: 'রিলস ১', en: 'Reel 1' }, url: '#', isReel: true },
-  { poster: '/img/reels/reel-2.jpg', title: { bn: 'রিলস ২', en: 'Reel 2' }, url: '#', isReel: true },
-  { poster: '/img/reels/reel-3.jpg', title: { bn: 'রিলস ৩', en: 'Reel 3' }, url: '#', isReel: true },
+  { poster: '/img/gallery/camping/01-camp-milkyway.jpg', title: { bn: 'তারাভরা রাতের ক্যাম্পিং', en: 'Camping under the stars' }, isReel: true },
+  { poster: '/img/gallery/stays/02-tree-couple.jpg', title: { bn: 'ট্রি হাউজ ট্যুর', en: 'Tree house tour' }, isReel: true },
+  { poster: '/img/gallery/journey/07-route-launch.jpg', title: { bn: 'কাট্টলী লঞ্চ যাত্রা', en: 'Launch ride to Kattoli' }, isReel: true },
 ];
 
 export function VideosSection({ locale }: VideosSectionProps) {
@@ -54,7 +54,7 @@ export function VideosSection({ locale }: VideosSectionProps) {
         </Reveal>
 
         <Reveal delay={400}>
-          <div className="sub-h">
+          <div id="reels" className="sub-h">
             <span className="bn" lang="bn">রিলস</span>
             <span className="en" lang="en">Reels</span>
           </div>
@@ -67,14 +67,14 @@ export function VideosSection({ locale }: VideosSectionProps) {
         <Reveal delay={600}>
           <div className="yt-follow">
             <a
-              href="https://www.youtube.com/@kaptaiecovalley"
+              href="https://www.facebook.com/profile.php?id=61577294574474"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-ghost"
             >
-              <svg className="i" aria-hidden="true"><use href="#i-youtube"/></svg>
-              <span className="bn" lang="bn">ইউটিউব চ্যানেলে সব ভিডিও দেখুন</span>
-              <span className="en" lang="en">Watch all videos on YouTube</span>
+              <svg className="i" aria-hidden="true"><use href="#i-play"/></svg>
+              <span className="bn" lang="bn">ফেসবুক পেজে সব ভিডিও দেখুন</span>
+              <span className="en" lang="en">Watch videos on our Facebook page</span>
             </a>
           </div>
         </Reveal>

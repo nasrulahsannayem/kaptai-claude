@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { bookings } from '@/db/schema';
 import { validateBooking } from '@/lib/booking';
 import { notifyBookingAdmin } from '@/lib/booking-notify';
+import { isDatabaseConfigured, isDbUnavailableError } from '@/lib/db-error';
 
 // POST /api/bookings - Submit booking request (public)
 export async function POST(request: Request) {
@@ -15,6 +16,17 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: 'Validation failed', details: validation.fieldErrors },
         { status: 400 }
+      );
+    }
+
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DB_UNAVAILABLE',
+          error: 'Booking database is currently unavailable. Please confirm via WhatsApp.',
+        },
+        { status: 503 }
       );
     }
 
@@ -52,8 +64,18 @@ export async function POST(request: Request) {
       data: { id: bookingId },
       message: 'Booking request submitted successfully. We will contact you shortly.',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[api/bookings] POST error:', error);
+    if (isDbUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DB_UNAVAILABLE',
+          error: 'Booking database is currently unavailable. Please confirm via WhatsApp.',
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to submit booking' },
       { status: 500 }

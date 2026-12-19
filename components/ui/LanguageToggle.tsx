@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { bi, type Locale, LANG_COOKIE, useLang } from '@/lib/bilingual';
+import { type Locale, useLang } from '@/lib/bilingual';
 
 export function LanguageToggle() {
-  const { lang, toggleLang } = useLang();
+  const { lang, setLang } = useLang();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -12,26 +12,31 @@ export function LanguageToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="lang" aria-hidden="true" />;
+    return (
+      <div className="lang" aria-hidden="true">
+        <span style={{ padding: '.32rem .7rem', fontSize: '.8rem', fontWeight: 700 }}>বাংলা</span>
+        <span style={{ padding: '.32rem .7rem', fontSize: '.8rem', fontWeight: 700 }}>EN</span>
+      </div>
+    );
   }
 
   return (
     <div className="lang" role="group" aria-label={lang === 'bn' ? 'ভাষা পরিবর্তন' : 'Change language'}>
       <button
-        onClick={toggleLang}
+        type="button"
+        onClick={() => setLang('bn')}
         aria-pressed={lang === 'bn'}
         className={lang === 'bn' ? 'active' : ''}
       >
-        <span className="bn" lang="bn">বাংলা</span>
-        <span className="en" lang="en">English</span>
+        বাংলা
       </button>
       <button
-        onClick={toggleLang}
+        type="button"
+        onClick={() => setLang('en')}
         aria-pressed={lang === 'en'}
         className={lang === 'en' ? 'active' : ''}
       >
-        <span className="bn" lang="bn">বাংলা</span>
-        <span className="en" lang="en">English</span>
+        EN
       </button>
     </div>
   );
@@ -39,7 +44,7 @@ export function LanguageToggle() {
 
 // Alternative: Dropdown-style language selector
 export function LanguageSelect() {
-  const { lang, toggleLang } = useLang();
+  const { lang, setLang } = useLang();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export function LanguageSelect() {
   }, []);
 
   if (!mounted) {
-    return <select className="lang-select" aria-hidden="true" />;
+    return <select className="lang-select" aria-hidden="true" defaultValue="en"><option value="en">English</option></select>;
   }
 
   return (
@@ -55,7 +60,7 @@ export function LanguageSelect() {
       value={lang}
       onChange={(e) => {
         const newLang = e.target.value as Locale;
-        if (newLang !== lang) toggleLang();
+        if (newLang !== lang) setLang(newLang);
       }}
       className="lang-select border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
       aria-label={lang === 'bn' ? 'ভাষা নির্বাচন' : 'Select language'}

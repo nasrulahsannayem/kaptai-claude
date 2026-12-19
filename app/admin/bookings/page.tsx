@@ -1,7 +1,8 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { bi, type Locale } from '@/lib/bilingual';
+import { isAdminEmail } from '@/lib/admin';
 import { getLocale } from '@/lib/bilingual.server';
+import { isDatabaseConfigured } from '@/lib/db-error';
 import { db } from '@/db';
 import { bookings } from '@/db/schema';
 import { desc } from 'drizzle-orm';
@@ -10,26 +11,39 @@ export default async function AdminBookingsPage() {
   const session = await auth();
   const locale = await getLocale();
 
-  if (!session?.user?.email) {
+  if (!session?.user?.email || !isAdminEmail(session.user.email)) {
     redirect('/admin/login');
   }
 
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
-  // Fetch recent bookings
   let bookingsData: any[] = [];
-  try {
-    bookingsData = await db.select().from(bookings).orderBy(desc(bookings.createdAt)).limit(50);
-  } catch (error) {
-    console.error('Failed to fetch bookings:', error);
+  let dbUnavailable = !isDatabaseConfigured();
+
+  if (!dbUnavailable) {
+    try {
+      bookingsData = await db.select().from(bookings).orderBy(desc(bookings.createdAt)).limit(50);
+    } catch (error) {
+      console.error('Failed to fetch bookings:', error);
+      dbUnavailable = true;
+    }
   }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-display font-medium text-gray-900">{t({ bn: 'বুকিংস', en: 'Bookings' })}</h1>
-        <p className="text-gray-600 mt-1">{t({ bn: 'সাম্প্রতিক বুকিং রিক್ವেস্ট দেখুন ও পরিচালনা করুন', en: 'View and manage recent booking requests' })}</p>
+        <p className="text-gray-600 mt-1">{t({ bn: 'সাম্প্রতিক বুকিং রিকোয়েস্ট দেখুন ও পরিচালনা করুন', en: 'View and manage recent booking requests' })}</p>
       </div>
+
+      {dbUnavailable && (
+        <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm" role="status">
+          {t({
+            bn: 'বুকিং ডেটাবেস এই মুহূর্তে সংযুক্ত নয়। MySQL সংযোগ চালু হলে এখানে সকল বুকিং রিকোয়েস্ট দেখা যাবে।',
+            en: 'The booking database is currently unavailable. Once MySQL is connected, guest booking requests will appear here.',
+          })}
+        </div>
+      )}
 
       <div className="bg-white shadow overflow-hidden sm:rounded-lg">
         <div className="px-6 py-4 border-b border-gray-200">
@@ -53,8 +67,10 @@ export default async function AdminBookingsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {bookingsData.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-6 py-12 text-center text-gray-500">
-                    {t({ bn: 'কোনো বুকিং খুঁজে পাওয়া যায়নি', en: 'No bookings found' })}
+                  <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
+                    {dbUnavailable
+                      ? t({ bn: 'ডেটাবেস সংযোগ না থাকায় বুকিং লোড করা যায়নি', en: 'Unable to load bookings while database is offline' })
+                      : t({ bn: 'কোনো বুকিং খুঁজে পাওয়া যায়নি', en: 'No bookings found' })}
                   </td>
                 </tr>
               ) : (

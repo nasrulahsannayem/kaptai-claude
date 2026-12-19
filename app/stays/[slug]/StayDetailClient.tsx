@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
-import { type StayType, type StayUnit, TYPES, UNITS, SITE } from '@/lib/content';
+import { useState, useMemo } from 'react';
+import { type Locale, useLang } from '@/lib/bilingual';
+import { type StayType, type StayUnit, TYPES, UNITS, SITE, COMMON_KNOW, COMMON_INCLUDES } from '@/lib/content';
+import { buildWhatsAppBookingUrl, calculateBookingEstimate } from '@/lib/booking-estimate';
 import { Navbar } from '@/components/ui/Navbar';
 import { Footer } from '@/components/ui/Footer';
 import { Lightbox } from '@/components/ui/Lightbox';
@@ -10,16 +11,36 @@ import { Reveal } from '@/components/ui/Reveal';
 import Link from 'next/link';
 
 interface StayDetailClientProps {
+  slug: string;
   stayType: StayType;
   typeUnits: StayUnit[];
   allImages: { src: string; alt: string; caption: { bn: string; en: string } }[];
   locale: Locale;
 }
 
-export function StayDetailClient({ stayType, typeUnits, allImages, locale }: StayDetailClientProps) {
+export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale: initialLocale }: StayDetailClientProps) {
+  const { lang } = useLang();
+  const locale = lang || initialLocale;
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+
+  const heroImage = typeUnits[0]?.photos[0]
+    ? `/img/stays/${typeUnits[0].slug}/01-${typeUnits[0].photos[0]}.jpg`
+    : '/img/hero/01-camp-milkyway.jpg';
+
+  const waHref = useMemo(() => {
+    const estimate = calculateBookingEstimate({ staySlug: slug, guests: slug === 'jumghor' ? 5 : 2 });
+    return buildWhatsAppBookingUrl({
+      locale,
+      staySlug: slug,
+      guests: slug === 'jumghor' ? 5 : 2,
+      estimate,
+    });
+  }, [locale, slug]);
+
+  const goodToKnow = [...COMMON_KNOW, ...stayType.extra_know];
+  const includedItems = [...COMMON_INCLUDES, ...stayType.extra_inc];
 
   return (
     <>
@@ -27,11 +48,7 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
       <main id="main-content">
         {/* Stay Hero */}
         <section className="stay-hero" aria-label={t({ bn: 'স্টে হিরো', en: 'Stay hero' })}>
-          <img
-            src={typeUnits[0]?.photos[0] ? `/img/stays/${typeUnits[0].slug}/01-${typeUnits[0].photos[0]}.jpg` : `/img/hero/01-camp-milkyway.jpg`}
-            alt=""
-            aria-hidden="true"
-          />
+          <img src={heroImage} alt="" aria-hidden="true" />
           <div className="hero-inner">
             <nav className="crumbs" aria-label={t({ bn: 'ব্রেডক্রাম্ব', en: 'Breadcrumb' })}>
               <Link href="/"><span className="bn" lang="bn">হোম</span><span className="en" lang="en">Home</span></Link>
@@ -96,9 +113,10 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
             {/* Photo Gallery */}
             <Reveal>
               <div className="g-grid" role="list" aria-label={t({ bn: 'ছবি গ্যালারি', en: 'Photo gallery' })}>
-                {typeUnits[0]?.photos.map((photo, i) => (
+                {typeUnits[0]?.photos.slice(0, 5).map((photo, i) => (
                   <button
                     key={photo}
+                    type="button"
                     className={`g ${i === 0 ? 'first' : ''}`}
                     onClick={() => { setLightboxIndex(i); setIsLightboxOpen(true); }}
                     aria-label={t({ bn: `ছবি ${i + 1} দেখুন`, en: `View photo ${i + 1}` })}
@@ -112,14 +130,15 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
                     />
                   </button>
                 ))}
-                {typeUnits[0] && typeUnits[0].photos.length > 4 && (
+                {allImages.length > 5 && (
                   <button
+                    type="button"
                     className="g more"
-                    onClick={() => { setLightboxIndex(4); setIsLightboxOpen(true); }}
-                    aria-label={t({ bn: `আরও ${typeUnits[0].photos.length - 4} ছবি দেখুন`, en: `View ${typeUnits[0].photos.length - 4} more photos` })}
+                    onClick={() => { setLightboxIndex(5); setIsLightboxOpen(true); }}
+                    aria-label={t({ bn: `আরও ${allImages.length - 5} ছবি দেখুন`, en: `View ${allImages.length - 5} more photos` })}
                   >
-                    <span className="bn" lang="bn">+{typeUnits[0].photos.length - 4} ছবি</span>
-                    <span className="en" lang="en">+{typeUnits[0].photos.length - 4} photos</span>
+                    <span className="bn" lang="bn">+{allImages.length - 5} ছবি</span>
+                    <span className="en" lang="en">+{allImages.length - 5} photos</span>
                   </button>
                 )}
               </div>
@@ -236,7 +255,7 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
                             <span className="en" lang="en">{row.per.en}</span>
                           </>
                         ) : (
-                          <span className="bn" lang="bn">—</span>
+                          <span>—</span>
                         )}</td>
                       </tr>
                     ))}
@@ -245,51 +264,36 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
               </div>
             </Reveal>
 
-            {/* What to Know */}
-            {(stayType.extra_know.length > 0 || stayType.extra_inc.length > 0) && (
-              <Reveal delay={400}>
-                <div className="block">
-                  <h2 className="font-display">
-                    <span className="bn" lang="bn">জেনে রাখা দরকার</span>
-                    <span className="en" lang="en">Good to Know</span>
-                  </h2>
-                  <ul className="ticks mt-4">
-                    {stayType.extra_know.map((item, i) => (
-                      <li key={i}>
-                        <svg className="i" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>
-                        <span>
-                          <span className="bn" lang="bn">{item.text.bn}</span>
-                          <span className="en" lang="en">{item.text.en}</span>
-                        </span>
-                      </li>
-                    ))}
-                    {stayType.extra_inc.map((item, i) => (
-                      <li key={i + stayType.extra_know.length}>
-                        <svg className="i" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>
-                        <span>
-                          <span className="bn" lang="bn">{item.text.bn}</span>
-                          <span className="en" lang="en">{item.text.en}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </Reveal>
-            )}
+            {/* What to Know (no duplicated extra_inc items) */}
+            <Reveal delay={400}>
+              <div className="block">
+                <h2 className="font-display">
+                  <span className="bn" lang="bn">জেনে রাখা দরকার</span>
+                  <span className="en" lang="en">Good to Know</span>
+                </h2>
+                <ul className="ticks mt-4">
+                  {goodToKnow.map((item, i) => (
+                    <li key={i}>
+                      <svg className="i" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>
+                      <span>
+                        <span className="bn" lang="bn">{item.text.bn}</span>
+                        <span className="en" lang="en">{item.text.en}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
 
             {/* What's Included */}
             <Reveal delay={500}>
               <div className="block">
                 <h2 className="font-display">
                   <span className="bn" lang="bn">প্যাকেজে অন্তর্ভুক্ত</span>
-                  <span className="en" lang="en">What's Included</span>
+                  <span className="en" lang="en">What&apos;s Included</span>
                 </h2>
                 <ul className="ticks mt-4">
-                  {(stayType.extra_inc.length > 0 ? stayType.extra_inc : [
-                    { icon: 'utensils', text: { bn: '৩ বেলার খাবার ও এক বেলার নাস্তা', en: '3 meals + 1 evening snack' } },
-                    { icon: 'boat', text: { bn: 'কাট্টলী বাজার থেকে বোটে পিক-আপ ও ড্রপ', en: 'Boat pick-up & drop from Kattoli Bazar' } },
-                    { icon: 'waves', text: { bn: 'লেকে সুইমিং, গেমস, হ্যামক ও ক্যাম্পফায়ার', en: 'Lake swimming, games, hammocks & campfire' } },
-                  ]).map((item, i) => (
+                  {includedItems.map((item, i) => (
                     <li key={i}>
                       <svg className="i" aria-hidden="true"><use href={`#i-${item.icon}`} /></svg>
                       <span>
@@ -321,7 +325,7 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
 
                 <div className="btns">
                   <a
-                    href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(SITE.wa_default_bn)}`}
+                    href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-wa btn-block"
@@ -394,46 +398,53 @@ export function StayDetailClient({ stayType, typeUnits, allImages, locale }: Sta
               </h2>
               <div className="stay-grid mt-8">
                 {Object.entries(TYPES)
-                  .filter(([key]) => key !== stayType.cat)
+                  .filter(([key]) => key !== slug)
                   .slice(0, 3)
-                  .map(([_, type]) => (
-                    <article key={type.cat} className="stay-card reveal">
-                      <Link href={`/stays/${type.cat}`} className="block">
-                        <div className="ph">
-                          <img
-                            src={`/img/stays/${type.poster}/01-${type.poster}.jpg`}
-                            alt=""
-                            loading="lazy"
-                            width="400"
-                            height="300"
-                          />
-                          <div className="badge">
-                            <span className="bn" lang="bn">{type.badge.bn}</span>
-                            <span className="en" lang="en">{type.badge.en}</span>
+                  .map(([relSlug, type]) => {
+                    const unit = UNITS.find((u) => u.type === relSlug);
+                    const imgSrc = unit?.photos[0]
+                      ? `/img/stays/${unit.slug}/01-${unit.photos[0]}.jpg`
+                      : '/img/hero/01-camp-milkyway.jpg';
+
+                    return (
+                      <article key={relSlug} className="stay-card reveal in">
+                        <Link href={`/stays/${relSlug}`} className="flex flex-col flex-1 no-underline">
+                          <div className="ph">
+                            <img
+                              src={imgSrc}
+                              alt=""
+                              loading="lazy"
+                              width="400"
+                              height="300"
+                            />
+                            <div className="badge">
+                              <span className="bn" lang="bn">{type.badge.bn}</span>
+                              <span className="en" lang="en">{type.badge.en}</span>
+                            </div>
+                            <div className="price-tag">
+                              <span className="bn" lang="bn">৳{type.price.amt.toLocaleString()} <small>{type.price.unit.bn}</small></span>
+                              <span className="en" lang="en">৳{type.price.amt.toLocaleString()} <small>{type.price.unit.en}</small></span>
+                            </div>
                           </div>
-                          <div className="price-tag">
-                            <span className="bn" lang="bn">৳{type.price.amt.toLocaleString()} {type.price.unit.bn}</span>
-                            <span className="en" lang="en">৳{type.price.amt.toLocaleString()} {type.price.unit.en}</span>
+                          <div className="body">
+                            <h3 className="font-display">
+                              <span className="bn" lang="bn">{type.badge.bn}</span>
+                              <span className="en" lang="en">{type.badge.en}</span>
+                            </h3>
+                            <p className="tag">
+                              <span className="bn" lang="bn">{type.tagline.bn}</span>
+                              <span className="en" lang="en">{type.tagline.en}</span>
+                            </p>
+                            <p className="go">
+                              <span className="bn" lang="bn">বিস্তারিত</span>
+                              <span className="en" lang="en">Details</span>
+                              <svg className="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                            </p>
                           </div>
-                        </div>
-                        <div className="body">
-                          <h3 className="font-display">
-                            <span className="bn" lang="bn">{type.badge.bn}</span>
-                            <span className="en" lang="en">{type.badge.en}</span>
-                          </h3>
-                          <p className="tagline">
-                            <span className="bn" lang="bn">{type.tagline.bn}</span>
-                            <span className="en" lang="en">{type.tagline.en}</span>
-                          </p>
-                          <p className="go">
-                            <span className="bn" lang="bn">বিস্তারিত</span>
-                            <span className="en" lang="en">Details</span>
-                            <svg className="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-                          </p>
-                        </div>
-                      </Link>
-                    </article>
-                  ))}
+                        </Link>
+                      </article>
+                    );
+                  })}
               </div>
             </div>
           </section>

@@ -1,7 +1,8 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
-import { type GalleryItem, gallerySrc, galleryFull } from '@/lib/content';
+import { useState } from 'react';
+import { type Locale } from '@/lib/bilingual';
+import { type GalleryItem, GAL_CATS, gallerySrc, galleryFull } from '@/lib/content';
 import { GalleryImage } from './Lightbox';
 
 interface GalleryItemProps {
@@ -15,7 +16,7 @@ export function GalleryItemComponent({ item, index, images, locale }: GalleryIte
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
   return (
-    <figure className="reveal" itemScope itemType="https://schema.org/ImageObject">
+    <figure itemScope itemType="https://schema.org/ImageObject">
       <GalleryImage
         src={gallerySrc(item)}
         alt={t(item.cap)}
@@ -43,9 +44,8 @@ interface GalleryMasonryProps {
 export function GalleryMasonry({ items, locale }: GalleryMasonryProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
-  // Prepare images array for lightbox
   const images = items.map((item) => ({
-    src: gallerySrc(item),
+    src: galleryFull(item),
     alt: t(item.cap),
     caption: item.cap,
   }));
@@ -54,7 +54,7 @@ export function GalleryMasonry({ items, locale }: GalleryMasonryProps) {
     <div className="masonry" role="list" aria-label={t({ bn: 'গ্যালারি', en: 'Gallery' })}>
       {items.map((item, index) => (
         <GalleryItemComponent
-          key={item.key}
+          key={`${item.cat}-${item.n}-${item.key}`}
           item={item}
           index={index}
           images={images}
@@ -66,9 +66,13 @@ export function GalleryMasonry({ items, locale }: GalleryMasonryProps) {
 }
 
 // Gallery category filter
-export function GalleryCategoryFilter({ locale, onCategoryChange }: { locale: Locale; onCategoryChange: (cat: string) => void }) {
-  const { GAL_CATS } = require('@/lib/content');
-  const { useState } = require('react');
+export function GalleryCategoryFilter({
+  locale,
+  onCategoryChange,
+}: {
+  locale: Locale;
+  onCategoryChange: (cat: string) => void;
+}) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const [activeCategory, setActiveCategory] = useState('all');
 
@@ -78,22 +82,26 @@ export function GalleryCategoryFilter({ locale, onCategoryChange }: { locale: Lo
   };
 
   return (
-    <div className="chips" role="group" aria-label={t({ bn: 'গ্যালারি ক্যাটাগরি', en: 'Gallery categories' })}>
+    <div className="chips" role="tablist" aria-label={t({ bn: 'গ্যালারি ক্যাটাগরি', en: 'Gallery categories' })}>
       <button
+        type="button"
         onClick={() => handleCategoryClick('all')}
-        className={`chip ${activeCategory === 'all' ? '[aria-pressed=true]' : ''}`}
+        className="chip"
         aria-pressed={activeCategory === 'all'}
+        aria-selected={activeCategory === 'all'}
         role="tab"
       >
         <span className="bn" lang="bn">সব</span>
         <span className="en" lang="en">All</span>
       </button>
-      {GAL_CATS.map(([cat, label]: [string, { bn: string; en: string }]) => (
+      {GAL_CATS.map(([cat, label]) => (
         <button
           key={cat}
+          type="button"
           onClick={() => handleCategoryClick(cat)}
-          className={`chip ${activeCategory === cat ? '[aria-pressed=true]' : ''}`}
+          className="chip"
           aria-pressed={activeCategory === cat}
+          aria-selected={activeCategory === cat}
           role="tab"
         >
           <span className="bn" lang="bn">{label.bn}</span>

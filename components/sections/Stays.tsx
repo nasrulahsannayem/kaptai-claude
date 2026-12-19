@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { bi, type Bi, type Locale } from '@/lib/bilingual';
+import { type Bi, type Locale } from '@/lib/bilingual';
 import { type StayType, type StayUnit } from '@/lib/content';
 import { StayCard, StayFilterChips } from '@/components/ui/StayCard';
 import { Reveal, StaggeredReveal } from '@/components/ui/Reveal';
@@ -15,16 +15,11 @@ interface StaysSectionProps {
 }
 
 export function StaysSection({ types, units, filters, head, locale }: StaysSectionProps) {
-  const t = (obj: { bn: string; en: string }) => obj[locale];
   const [activeFilter, setActiveFilter] = useState('all');
 
   const filteredTypes = activeFilter === 'all'
     ? Object.entries(types)
     : Object.entries(types).filter(([_, type]) => type.cat === activeFilter);
-
-  const handleFilterChange = (cat: string) => {
-    setActiveFilter(cat);
-  };
 
   return (
     <section id="stays" className="section section--mist" aria-labelledby="stays-heading">
@@ -47,14 +42,15 @@ export function StaysSection({ types, units, filters, head, locale }: StaysSecti
         </Reveal>
 
         <Reveal delay={200}>
-          <StayFilterChips filters={filters} locale={locale} onFilterChange={handleFilterChange} />
+          <StayFilterChips filters={filters} locale={locale} onFilterChange={setActiveFilter} />
         </Reveal>
 
-        <StaggeredReveal baseDelay={300} staggerDelay={100} itemClassName="stay-card">
+        <StaggeredReveal baseDelay={300} staggerDelay={100}>
           <div className="stay-grid">
-            {filteredTypes.map(([_, type]) => (
+            {filteredTypes.map(([slug, type]) => (
               <StayCard
-                key={type.cat}
+                key={slug}
+                slug={slug}
                 type={type}
                 units={units}
                 locale={locale}

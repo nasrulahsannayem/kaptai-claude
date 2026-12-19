@@ -33,6 +33,7 @@ export default async function StayDetailPage({ params }: StayDetailPageProps) {
 
   return (
     <StayDetailClient
+      slug={slug}
       stayType={stayType}
       typeUnits={typeUnits}
       allImages={allImages}

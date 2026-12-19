@@ -12,7 +12,13 @@ export const BookingSchema = z.object({
   checkIn: z.string().refine((v) => !isNaN(Date.parse(v)), 'Invalid check-in date'),
   checkOut: z.string().refine((v) => !isNaN(Date.parse(v)), 'Invalid check-out date'),
   guests: z.number().int().min(1, 'At least 1 guest required'),
-});
+}).refine(
+  (data) => Date.parse(data.checkOut) > Date.parse(data.checkIn),
+  {
+    message: 'Check-out date must be after check-in date',
+    path: ['checkOut'],
+  }
+);
 
 export function validateBooking(body: unknown): BookingValidationError | BookingValidResult {
   const parsed = BookingSchema.safeParse(body);

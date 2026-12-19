@@ -117,7 +117,7 @@ export const TYPES: Record<string, StayType> = {
     rows: [
       { label: bi("১ জন", "1 guest"), total: 4500, per: null, rec: false },
       { label: bi("২ জন (কাপল প্যাকেজ)", "2 guests (couple package)"), total: 6000, per: bi("জনপ্রতি ৳৩,০০০", "৳3,000 per person"), rec: true },
-      { label: bi("৪ জন", "4 guests"), total: 10000, per: bi("জনপ্রति ৳২,৫০০", "৳2,500 per person"), rec: false },
+      { label: bi("৪ জন", "4 guests"), total: 10000, per: bi("জনপ্রতি ৳২,৫০০", "৳2,500 per person"), rec: false },
     ],
     extra_know: [],
     extra_inc: [],
@@ -142,7 +142,7 @@ export const TYPES: Record<string, StayType> = {
     rows: [
       { label: bi("১ জন", "1 guest"), total: 3500, per: null, rec: false },
       { label: bi("২ জন (কাপল প্যাকেজ)", "2 guests (couple package)"), total: 4800, per: bi("জনপ্রতি ৳২,৪০০", "৳2,400 per person"), rec: true },
-      { label: bi("৩ জন", "3 guests"), total: 6000, per: bi("জনপ্রति ৳২,০০০", "৳2,000 per person"), rec: false },
+      { label: bi("৩ জন", "3 guests"), total: 6000, per: bi("জনপ্রতি ৳২,০০০", "৳2,000 per person"), rec: false },
     ],
     extra_know: [],
     extra_inc: [],
@@ -380,13 +380,14 @@ export const GALLERY: GalleryItem[] = [
 ];
 
 export function gallerySrc(g: GalleryItem) {
-  return g.opt || `img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
+  const path = g.opt || `img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
+  return path.startsWith('/') ? path : `/${path}`;
 }
 
 export type Experience = (typeof EXPERIENCE)[number];
 export type Meal = (typeof MEALS)[number];
 export function galleryFull(g: GalleryItem) {
-  return `img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
+  return `/img/gallery/${g.cat}/${g.n}-${g.key}.jpg`;
 }
 
 export const FAQ_CATS: [string, Bi][] = [
@@ -493,7 +494,7 @@ export const REACH = {
       { t: bi("নদীপথে রিজার্ভ বোটে রিসোর্ট", "Reserved boat to the resort"), d: bi("প্রায় ৪৫ মিনিটের পথ। বোট ভাড়া ২,০০০–২,৫০০ টাকা।", "About 45 minutes. Boat fare is roughly ৳2,000–2,500.") },
     ],
   },
-  callout: bi("রাঙ্গামাটি থেকে আসার সময় রিসোর্টের নির্দेशनার বাইরে বিকল্প রুট ব্যবহার করবেন না। যাত্রার আগে বা যাত্রাপথে কিছু জানার থাকলে কল করুন: ", "When coming from Rangamati, please do not use any route other than the one we direct you to. If you need anything before or during the journey, call: "),
+  callout: bi("রাঙ্গামাটি থেকে আসার সময় রিসোর্টের নির্দেশনার বাইরে বিকল্প রুট ব্যবহার করবেন না। যাত্রার আগে বা যাত্রাপথে কিছু জানার থাকলে কল করুন: ", "When coming from Rangamati, please do not use any route other than the one we direct you to. If you need anything before or during the journey, call: "),
 };
 
 export const CTA = bi("কোনো প্রশ্ন আছে? আমরা সাহায্য করতে প্রস্তুত।", "Any questions? We are happy to help.");

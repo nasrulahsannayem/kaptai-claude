@@ -1,14 +1,13 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { bi, type Locale } from '@/lib/bilingual';
+import { isAdminEmail } from '@/lib/admin';
 import { getLocale } from '@/lib/bilingual.server';
-import Link from 'next/link';
 
 export default async function AdminSettingsPage() {
   const session = await auth();
   const locale = await getLocale();
 
-  if (!session?.user?.email) {
+  if (!session?.user?.email || !isAdminEmail(session.user.email)) {
     redirect('/admin/login');
   }
 
@@ -37,7 +36,7 @@ export default async function AdminSettingsPage() {
                   id="name_bn"
                   name="name_bn"
                   type="text"
-                  value="কাপ্তাই ইকো ভ্যালি"
+                  defaultValue="কাপ্তাই ইকো ভ্যালি"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -49,7 +48,7 @@ export default async function AdminSettingsPage() {
                   id="name_en"
                   name="name_en"
                   type="text"
-                  value="Kaptai Eco Valley"
+                  defaultValue="Kaptai Eco Valley"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -61,7 +60,7 @@ export default async function AdminSettingsPage() {
                   id="location_bn"
                   name="location_bn"
                   type="text"
-                  value="লংগদু · রাঙ্গামাটি"
+                  defaultValue="লংগদু · রাঙ্গামাটি"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -73,7 +72,7 @@ export default async function AdminSettingsPage() {
                   id="location_en"
                   name="location_en"
                   type="text"
-                  value="Langadu · Rangamati"
+                  defaultValue="Langadu · Rangamati"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -85,7 +84,7 @@ export default async function AdminSettingsPage() {
                   id="phone_display"
                   name="phone_display"
                   type="text"
-                  value="01577-299381"
+                  defaultValue="01577-299381"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -97,7 +96,7 @@ export default async function AdminSettingsPage() {
                   id="phone_intl"
                   name="phone_intl"
                   type="text"
-                  value="+8801577299381"
+                  defaultValue="+8801577299381"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -116,7 +115,7 @@ export default async function AdminSettingsPage() {
                   id="whatsapp"
                   name="whatsapp"
                   type="text"
-                  value="8801577299381"
+                  defaultValue="8801577299381"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -128,7 +127,7 @@ export default async function AdminSettingsPage() {
                   id="email"
                   name="email"
                   type="email"
-                  value="hr.kaptaiecovalley@gmail.com"
+                  defaultValue="hr.kaptaiecovalley@gmail.com"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -140,7 +139,7 @@ export default async function AdminSettingsPage() {
                   id="facebook"
                   name="facebook"
                   type="url"
-                  value="https://www.facebook.com/profile.php?id=61577294574474"
+                  defaultValue="https://www.facebook.com/profile.php?id=61577294574474"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -152,7 +151,7 @@ export default async function AdminSettingsPage() {
                   id="bookingForm"
                   name="bookingForm"
                   type="url"
-                  value="https://forms.gle/ehNhBTfyP1A5JRkB8"
+                  defaultValue="https://forms.gle/ehNhBTfyP1A5JRkB8"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
@@ -171,8 +170,9 @@ export default async function AdminSettingsPage() {
                   id="address_bn"
                   name="address_bn"
                   rows={3}
+                  defaultValue="কাপ্তাই ইকো ভ্যালি, লংগদু, রাঙ্গামাটি"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                >কাপ্তাই ইকো ভ্যালি, লংগদু, রাঙ্গামাটি</textarea>
+                />
               </div>
               <div>
                 <label htmlFor="address_en" className="block text-sm font-medium text-gray-700 mb-1">
@@ -182,8 +182,9 @@ export default async function AdminSettingsPage() {
                   id="address_en"
                   name="address_en"
                   rows={3}
+                  defaultValue="Kaptai Eco Valley, Langadu, Rangamati"
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                >Kaptai Eco Valley, Langadu, Rangamati</textarea>
+                />
               </div>
             </div>
           </fieldset>

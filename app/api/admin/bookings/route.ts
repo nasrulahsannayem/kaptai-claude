@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { bookings } from '@/db/schema';
 import { requireAdmin } from '@/lib/api-guard';
 import { normalizeBookingId, normalizeStatus } from '@/lib/booking-status';
+import { isDatabaseConfigured, isDbUnavailableError } from '@/lib/db-error';
 import { eq } from 'drizzle-orm';
 
 export async function PUT(request: Request) {
@@ -18,13 +19,26 @@ export async function PUT(request: Request) {
     const body = await request.json();
     const status = normalizeStatus(body.status);
 
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, code: 'DB_UNAVAILABLE', error: 'Database is currently unavailable' },
+        { status: 503 }
+      );
+    }
+
     await db.update(bookings)
       .set({ status })
       .where(eq(bookings.id, input.id));
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[api/admin/bookings] PUT error:', error);
+    if (isDbUnavailableError(error)) {
+      return NextResponse.json(
+        { success: false, code: 'DB_UNAVAILABLE', error: 'Database is currently unavailable' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ success: false, error: 'Failed to update booking' }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { buildReseedPlan } from '@/lib/reseed';
 import { requireAdmin } from '@/lib/api-guard';
+import { isDatabaseConfigured, isDbUnavailableError } from '@/lib/db-error';
 
 export async function POST(request: Request) {
   const guard = await requireAdmin();
@@ -11,6 +12,13 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const plan = buildReseedPlan(body.seed);
+
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, code: 'DB_UNAVAILABLE', error: 'Database is currently unavailable' },
+        { status: 503 }
+      );
+    }
 
     for (const { table, rows } of plan) {
       const targetTable = (schema as Record<string, unknown>)[table];
@@ -22,8 +30,14 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[api/admin/reseed] POST error:', error);
+    if (isDbUnavailableError(error)) {
+      return NextResponse.json(
+        { success: false, code: 'DB_UNAVAILABLE', error: 'Database is currently unavailable' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ success: false, error: 'Failed to reseed' }, { status: 500 });
   }
 }

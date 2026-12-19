@@ -1,8 +1,8 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
+import { type Locale } from '@/lib/bilingual';
 import { DOCS_HEAD } from '@/lib/content';
-import { DocumentCard, DocumentGrid } from '@/components/ui/DocumentCard';
+import { DocumentGrid } from '@/components/ui/DocumentCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface DocumentsSectionProps {
@@ -10,27 +10,24 @@ interface DocumentsSectionProps {
 }
 
 export function DocumentsSection({ locale }: DocumentsSectionProps) {
-  const t = (obj: { bn: string; en: string }) => obj[locale];
-
-  // Sample documents - would come from content.ts or DB
   const documents = [
     {
       title: { bn: 'ট্রেড লাইসেন্স', en: 'Trade License' },
-      description: { bn: 'রিসোর্টের অফিসিয়াল ট্রেড লাইসেন্স', en: 'Official trade license of the resort' },
-      thumbnail: '/img/docs/trade-license.jpg',
-      url: '/img/docs/trade-license.pdf',
+      description: { bn: 'অফিসিয়াল কপি দেখতে হোয়াটসঅ্যাপে যোগাযোগ করুন', en: 'Contact us on WhatsApp to request a copy' },
+      url: '#book',
+      empty: true,
     },
     {
       title: { bn: 'নিবন্ধন সনদ', en: 'Registration Certificate' },
-      description: { bn: 'রিসোর্ট নিবন্ধন সনদ', en: 'Resort registration certificate' },
-      thumbnail: '/img/docs/registration.jpg',
-      url: '/img/docs/registration.pdf',
+      description: { bn: 'অফিসিয়াল কপি দেখতে হোয়াটসঅ্যাপে যোগাযোগ করুন', en: 'Contact us on WhatsApp to request a copy' },
+      url: '#book',
+      empty: true,
     },
     {
-      title: { bn: 'পরিবেশ ক্লিয়ারেন্স', en: 'Environmental Clearance' },
-      description: { bn: 'পরিবেশ অনুমতিপত্র', en: 'Environmental clearance certificate' },
-      thumbnail: '/img/docs/environmental.jpg',
-      url: '/img/docs/environmental.pdf',
+      title: { bn: 'পরিবেশ ক্লিয়ারেন্স', en: 'Environmental Clearance' },
+      description: { bn: 'অফিসিয়াল কপি দেখতে হোয়াটসঅ্যাপে যোগাযোগ করুন', en: 'Contact us on WhatsApp to request a copy' },
+      url: '#book',
+      empty: true,
     },
   ];
 

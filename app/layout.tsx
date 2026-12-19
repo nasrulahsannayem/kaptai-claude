@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
       bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট। ট্রি হাউজ, কটেজ, জুমঘর বা টেন্ট — থাকুন প্রকৃতির ঠিক মাঝখানে।',
       en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati. Tree houses, cottages, jumghors or tents — stay right inside nature.',
     }),
-    keywords: ['eco resort', 'Kaptai Lake', 'Rangamati', 'tree house', 'cottage', 'camping', 'jumghor', 'বাংলা', ' বাংলা'],
+    keywords: ['eco resort', 'Kaptai Lake', 'Rangamati', 'tree house', 'cottage', 'camping', 'jumghor', 'বাংলা'],
     authors: [{ name: 'Kaptai Eco Valley' }],
     creator: 'Kaptai Eco Valley',
     publisher: 'Kaptai Eco Valley',
@@ -186,6 +186,16 @@ export default async function RootLayout({
             <path d="M2 20h20"/>
             <path d="M6 20V8a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v12"/>
             <path d="M12 8v12"/>
+          </symbol>
+          <symbol id="i-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 6v6"/>
+            <path d="M16 6v6"/>
+            <path d="M2 12h20"/>
+            <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
+            <circle cx="8" cy="16" r="1"/>
+            <circle cx="16" cy="16" r="1"/>
+            <path d="M6 19v2"/>
+            <path d="M18 19v2"/>
           </symbol>
           <symbol id="i-utensils" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 2v7c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V2"/>

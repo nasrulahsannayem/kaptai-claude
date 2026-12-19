@@ -2,40 +2,28 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { bi, type Locale, LANG_COOKIE, useLang } from '@/lib/bilingual';
+import { useLang } from '@/lib/bilingual';
 import { LanguageToggle } from './LanguageToggle';
 import { SITE, NAV } from '@/lib/content';
 
-const BRAND_LOGO = '/img/logo.svg';
-
 export function Navbar() {
-  const { lang, toggleLang } = useLang();
+  const { lang } = useLang();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const t = (obj: { bn: string; en: string }) => obj[lang];
+  const waHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
+    lang === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en
+  )}`;
 
-  if (!mounted) {
-    return (
-      <header className="site-header" aria-hidden="true">
-        <nav className="nav" aria-label="Main navigation">
-          <a href="/" className="brand" aria-label={t({ bn: 'কাপ্তাই ইকো ভ্যালি - হোম', en: 'Kaptai Eco Valley - Home' })}>
-            <svg className="w-10 h-10 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v12M4 8h12M4 12h12M4 16h12M4 20h12" />
-            </svg>
-            <div>
-              <b>Kaptai Eco Valley</b>
-              <small>{t({ bn: 'লংগদু · রাঙ্গামাটি', en: 'Langadu · Rangamati' })}</small>
-            </div>
-          </a>
-        </nav>
-      </header>
-    );
-  }
+  // Close drawer on Escape key
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDrawerOpen]);
 
   return (
     <>
@@ -43,22 +31,32 @@ export function Navbar() {
       <header className="site-header" role="banner">
         <nav className="nav" aria-label={t({ bn: 'প্রধান নেভিগেশন', en: 'Main navigation' })}>
           {/* Brand */}
-          <a href="/" className="brand" aria-label={t({ bn: 'কাপ্তাই ইকো ভ্যালি - হোম', en: 'Kaptai Eco Valley - Home' })}>
-            <svg className="w-10 h-10 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v12M4 8h12M4 12h12M4 16h12M4 20h12" />
-            </svg>
+          <Link href="/" className="brand" aria-label={t({ bn: 'কাপ্তাই ইকো ভ্যালি - হোম', en: 'Kaptai Eco Valley - Home' })}>
+            <img
+              src="/img/logo.png"
+              alt=""
+              width={46}
+              height={46}
+              className="rounded-full object-cover"
+            />
             <div>
-              <b>Kaptai Eco Valley</b>
-              <small>{t({ bn: 'লংগদু · রাঙ্গামাটি', en: 'Langadu · Rangamati' })}</small>
+              <b>
+                <span className="bn" lang="bn">{SITE.name_bn}</span>
+                <span className="en" lang="en">{SITE.name_en}</span>
+              </b>
+              <small>
+                <span className="bn" lang="bn">{SITE.location_bn}</span>
+                <span className="en" lang="en">{SITE.location_en}</span>
+              </small>
             </div>
-          </a>
+          </Link>
 
           {/* Desktop Navigation Links */}
-          <div className="nav-links" role="navigation" aria-label={t({ bn: 'প্রধান মেনু', en: 'Main menu' })}>
+          <div className="nav-links" aria-label={t({ bn: 'প্রধান মেনু', en: 'Main menu' })}>
             {NAV.map((item) => (
               <Link
                 key={item.href}
-                href={item.href}
+                href={`/${item.href}`}
                 className="nav-link"
               >
                 <span className="bn" lang="bn">{item.bi.bn}</span>
@@ -72,6 +70,7 @@ export function Navbar() {
 
           {/* Mobile Menu Button */}
           <button
+            type="button"
             className="menu-btn"
             onClick={() => setIsDrawerOpen(true)}
             aria-label={t({ bn: 'মেনু খোলুন', en: 'Open menu' })}
@@ -84,16 +83,14 @@ export function Navbar() {
           </button>
 
           {/* CTA Button (Desktop) */}
-          <a
-            href={SITE.bookingForm}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/#book"
             className="btn btn-primary"
             aria-label={t({ bn: 'এখনই বুক করুন', en: 'Book now' })}
           >
             <span className="bn" lang="bn">এখনই বুক করুন</span>
             <span className="en" lang="en">Book now</span>
-          </a>
+          </Link>
         </nav>
       </header>
 
@@ -106,6 +103,7 @@ export function Navbar() {
         aria-label={t({ bn: 'মোবাইল মেনু', en: 'Mobile menu' })}
       >
         <button
+          type="button"
           className="x"
           onClick={() => setIsDrawerOpen(false)}
           aria-label={t({ bn: 'মেনু বন্ধ করুন', en: 'Close menu' })}
@@ -116,12 +114,12 @@ export function Navbar() {
         </button>
 
         <nav className="flex-1" aria-label={t({ bn: 'মোবাইল নেভিগেশন', en: 'Mobile navigation' })}>
-          <ul className="space-y-2" role="list">
+          <ul className="space-y-2 list-none p-0 m-0" role="list">
             {NAV.map((item) => (
               <li key={item.href}>
                 <Link
-                  href={item.href}
-                  className="dl"
+                  href={`/${item.href}`}
+                  className="dl block"
                   onClick={() => setIsDrawerOpen(false)}
                 >
                   <span className="bn" lang="bn">{item.bi.bn}</span>
@@ -133,18 +131,16 @@ export function Navbar() {
         </nav>
 
         <div className="pt-4 border-t border-white/10">
-          <a
-            href={SITE.bookingForm}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/#book"
             className="btn btn-primary btn-block"
             onClick={() => setIsDrawerOpen(false)}
           >
             <span className="bn" lang="bn">এখনই বুক করুন</span>
             <span className="en" lang="en">Book now</span>
-          </a>
+          </Link>
           <a
-            href="https://wa.me/8801577299381"
+            href={waHref}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-wa btn-block"
@@ -161,7 +157,7 @@ export function Navbar() {
       {/* Backdrop */}
       {isDrawerOpen && (
         <div
-          className="fixed inset-0 z-70 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-[70] bg-black/50 lg:hidden"
           onClick={() => setIsDrawerOpen(false)}
           aria-hidden="true"
         />

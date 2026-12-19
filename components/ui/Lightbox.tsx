@@ -37,21 +37,23 @@ export function Lightbox({ isOpen, onClose, images, initialIndex = 0, locale }: 
           onClose();
           break;
         case 'ArrowLeft':
-          goToPrev();
+          setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+          setIsZoomed(false);
           break;
         case 'ArrowRight':
-          goToNext();
+          setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+          setIsZoomed(false);
           break;
         case ' ':
           e.preventDefault();
-          toggleZoom();
+          setIsZoomed((prev) => !prev);
           break;
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, images.length, onClose]);
 
   // Prevent body scroll when open
   useEffect(() => {

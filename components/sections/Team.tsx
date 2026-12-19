@@ -1,18 +1,17 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
-import { TeamCard, TeamGrid } from '@/components/ui/TeamCard';
+import { type Locale } from '@/lib/bilingual';
+import { TEAM_HEAD, SITE } from '@/lib/content';
+import { TeamGrid } from '@/components/ui/TeamCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface TeamSectionProps {
   teamMembers: { name: string; role: string; phone: string; image: string }[];
-  head?: any;
+  head?: typeof TEAM_HEAD;
   locale: Locale;
 }
 
-export function TeamSection({ teamMembers, head, locale }: TeamSectionProps) {
-  const t = (obj: { bn: string; en: string }) => obj[locale];
-
+export function TeamSection({ teamMembers, head = TEAM_HEAD, locale }: TeamSectionProps) {
   return (
     <section id="team" className="section section--mist" aria-labelledby="team-heading">
       <div className="container">
@@ -34,7 +33,20 @@ export function TeamSection({ teamMembers, head, locale }: TeamSectionProps) {
         </Reveal>
 
         <Reveal delay={200}>
-          <TeamGrid members={teamMembers} locale={locale} />
+          {teamMembers.length > 0 ? (
+            <TeamGrid members={teamMembers} locale={locale} />
+          ) : (
+            <div className="max-w-xl mx-auto text-center rounded-2xl bg-white p-8 shadow-sm border border-black/10">
+              <p className="text-[var(--muted)] mb-4">
+                <span className="bn" lang="bn">টিমের প্রোফাইল শীঘ্রই যুক্ত করা হবে। বুকিং বা তথ্যের জন্য সরাসরি যোগাযোগ করুন।</span>
+                <span className="en" lang="en">Team profiles will be added soon. For bookings or inquiries, please reach out directly.</span>
+              </p>
+              <a href={`tel:${SITE.phone_intl}`} className="btn btn-line btn-sm">
+                <svg className="i" aria-hidden="true"><use href="#i-phone"/></svg>
+                <span>{SITE.phone_display}</span>
+              </a>
+            </div>
+          )}
         </Reveal>
       </div>
     </section>
