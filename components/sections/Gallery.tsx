@@ -1,30 +1,35 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
-import { GALLERY_HEAD, GALLERY, GAL_CATS, gallerySrc } from '@/lib/content';
+import type { Bi, Locale } from '@/lib/bilingual';
+import {
+  GALLERY_HEAD as GALLERY_HEAD_SEED,
+  GALLERY as GALLERY_SEED,
+  GAL_CATS as GAL_CATS_SEED,
+  type GalleryItem,
+} from '@/lib/content';
 import { GalleryMasonry, GalleryCategoryFilter } from '@/components/ui/GalleryItem';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface GallerySectionProps {
   locale: Locale;
+  items?: GalleryItem[];
+  categories?: [string, Bi][];
+  head?: typeof GALLERY_HEAD_SEED;
 }
 
-export function GallerySection({ locale }: GallerySectionProps) {
-  const t = (obj: { bn: string; en: string }) => obj[locale];
+export function GallerySection({
+  locale,
+  items = GALLERY_SEED,
+  categories = GAL_CATS_SEED,
+  head = GALLERY_HEAD_SEED,
+}: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState('all');
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === 'all') return GALLERY;
-    return GALLERY.filter((item) => item.cat === activeCategory);
-  }, [activeCategory]);
-
-  // Prepare images for lightbox
-  const images = useMemo(() => filteredItems.map((item) => ({
-    src: gallerySrc(item),
-    alt: t(item.cap),
-    caption: item.cap,
-  })), [filteredItems]);
+    if (activeCategory === 'all') return items;
+    return items.filter((item) => item.cat === activeCategory);
+  }, [activeCategory, items]);
 
   const handleCategoryChange = (cat: string) => {
     setActiveCategory(cat);
@@ -36,22 +41,22 @@ export function GallerySection({ locale }: GallerySectionProps) {
         <Reveal>
           <div className="section-head center">
             <p className="eyebrow">
-              <span className="bn" lang="bn">{GALLERY_HEAD.eyebrow.bn}</span>
-              <span className="en" lang="en">{GALLERY_HEAD.eyebrow.en}</span>
+              <span className="bn" lang="bn">{head.eyebrow.bn}</span>
+              <span className="en" lang="en">{head.eyebrow.en}</span>
             </p>
             <h2 id="gallery-heading" className="title font-display">
-              <span className="bn" lang="bn">{GALLERY_HEAD.title.bn}</span>
-              <span className="en" lang="en">{GALLERY_HEAD.title.en}</span>
+              <span className="bn" lang="bn">{head.title.bn}</span>
+              <span className="en" lang="en">{head.title.en}</span>
             </h2>
             <p className="lead">
-              <span className="bn" lang="bn">{GALLERY_HEAD.lead.bn}</span>
-              <span className="en" lang="en">{GALLERY_HEAD.lead.en}</span>
+              <span className="bn" lang="bn">{head.lead.bn}</span>
+              <span className="en" lang="en">{head.lead.en}</span>
             </p>
           </div>
         </Reveal>
 
         <Reveal delay={200}>
-          <GalleryCategoryFilter locale={locale} onCategoryChange={handleCategoryChange} />
+          <GalleryCategoryFilter locale={locale} categories={categories} onCategoryChange={handleCategoryChange} />
         </Reveal>
 
         <Reveal delay={300}>

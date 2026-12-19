@@ -1,15 +1,19 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
-import { HERO, HERO_SLIDES, SITE } from '@/lib/content';
+import { type Locale } from '@/lib/bilingual';
+import { HERO as HERO_SEED, HERO_SLIDES as HERO_SLIDES_SEED, SITE as SITE_SEED } from '@/lib/content';
+import type { SiteConfig } from '@/lib/db-content';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface HeroProps {
   locale: Locale;
+  hero?: typeof HERO_SEED;
+  slides?: typeof HERO_SLIDES_SEED;
+  site?: SiteConfig;
 }
 
-export function Hero({ locale }: HeroProps) {
+export function Hero({ locale, hero = HERO_SEED, slides = HERO_SLIDES_SEED, site = SITE_SEED }: HeroProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -17,24 +21,24 @@ export function Hero({ locale }: HeroProps) {
 
   // Auto-slide
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || slides.length === 0) return;
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 7000);
     return () => clearInterval(interval);
-  }, [isPlaying]);
+  }, [isPlaying, slides.length]);
 
   // Pause on hover
   useEffect(() => {
-    const hero = heroRef.current;
-    if (!hero) return;
+    const el = heroRef.current;
+    if (!el) return;
     const handleMouseEnter = () => setIsPlaying(false);
     const handleMouseLeave = () => setIsPlaying(true);
-    hero.addEventListener('mouseenter', handleMouseEnter);
-    hero.addEventListener('mouseleave', handleMouseLeave);
+    el.addEventListener('mouseenter', handleMouseEnter);
+    el.addEventListener('mouseleave', handleMouseLeave);
     return () => {
-      hero.removeEventListener('mouseenter', handleMouseEnter);
-      hero.removeEventListener('mouseleave', handleMouseLeave);
+      el.removeEventListener('mouseenter', handleMouseEnter);
+      el.removeEventListener('mouseleave', handleMouseLeave);
     };
   }, []);
 
@@ -42,10 +46,10 @@ export function Hero({ locale }: HeroProps) {
     <section className="hero" ref={heroRef} aria-label={t({ bn: 'হিরো সেকশন', en: 'Hero section' })}>
       {/* Hero Slides */}
       <div className="hero-media" aria-hidden="true">
-        {HERO_SLIDES.map((slide, index) => (
+        {slides.map((slide, index) => (
           <img
-            key={index}
-            src={`/img/hero/${slide.src}`}
+            key={`${slide.src}-${index}`}
+            src={slide.src.startsWith('http') || slide.src.startsWith('/') ? slide.src : `/img/hero/${slide.src}`}
             alt=""
             className={`hero-slide ${index === currentSlide ? 'active' : ''}`}
             style={{ animationDelay: `${index * 7}s` }}
@@ -62,15 +66,15 @@ export function Hero({ locale }: HeroProps) {
       <div className="hero-inner">
         <Reveal delay={200}>
           <h1 className="font-display">
-            <span className="bn" lang="bn">{HERO.h1.bn}</span>
-            <span className="en" lang="en">{HERO.h1.en}</span>
+            <span className="bn" lang="bn">{hero.h1.bn}</span>
+            <span className="en" lang="en">{hero.h1.en}</span>
           </h1>
         </Reveal>
 
         <Reveal delay={400}>
           <p className="sub">
-            <span className="bn" lang="bn">{HERO.sub.bn}</span>
-            <span className="en" lang="en">{HERO.sub.en}</span>
+            <span className="bn" lang="bn">{hero.sub.bn}</span>
+            <span className="en" lang="en">{hero.sub.en}</span>
           </p>
         </Reveal>
 
@@ -84,8 +88,8 @@ export function Hero({ locale }: HeroProps) {
               <span className="en" lang="en">Book now</span>
             </a>
             <a
-              href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
-                locale === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en
+              href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+                locale === 'bn' ? site.wa_default_bn : site.wa_default_en
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -107,7 +111,7 @@ export function Hero({ locale }: HeroProps) {
         <Reveal delay={800}>
           {/* Hero Facts */}
           <div className="hero-facts" role="list" aria-label={t({ bn: 'দ্রুত তথ্য', en: 'Quick facts' })}>
-            {HERO.facts.map((fact, index) => (
+            {hero.facts.map((fact, index) => (
               <div key={index} className="fact-glass" role="listitem">
                 <svg className="i" aria-hidden="true"><use href={`#i-${fact.icon}`} /></svg>
                 <div>

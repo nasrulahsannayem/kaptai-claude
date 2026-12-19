@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { type Locale, useLang } from '@/lib/bilingual';
-import { type StayType, type StayUnit, TYPES, UNITS, SITE, COMMON_KNOW, COMMON_INCLUDES } from '@/lib/content';
+import { type StayType, type StayUnit, TYPES as TYPES_SEED, UNITS as UNITS_SEED, SITE as SITE_SEED, COMMON_KNOW, COMMON_INCLUDES } from '@/lib/content';
+import type { SiteConfig } from '@/lib/db-content';
 import { buildWhatsAppBookingUrl, calculateBookingEstimate } from '@/lib/booking-estimate';
 import { Navbar } from '@/components/ui/Navbar';
 import { Footer } from '@/components/ui/Footer';
@@ -15,10 +16,29 @@ interface StayDetailClientProps {
   stayType: StayType;
   typeUnits: StayUnit[];
   allImages: { src: string; alt: string; caption: { bn: string; en: string } }[];
+  allTypes?: Record<string, StayType>;
+  allUnits?: StayUnit[];
+  site?: SiteConfig;
   locale: Locale;
 }
 
-export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale: initialLocale }: StayDetailClientProps) {
+function resolvePhotoUrl(unitSlug: string, photo: string, index: number): string {
+  if (photo.startsWith('http://') || photo.startsWith('https://') || photo.startsWith('/')) {
+    return photo;
+  }
+  return `/img/stays/${unitSlug}/${String(index + 1).padStart(2, '0')}-${photo}.jpg`;
+}
+
+export function StayDetailClient({
+  slug,
+  stayType,
+  typeUnits,
+  allImages,
+  allTypes = TYPES_SEED,
+  allUnits = UNITS_SEED,
+  site = SITE_SEED,
+  locale: initialLocale,
+}: StayDetailClientProps) {
   const { lang } = useLang();
   const locale = lang || initialLocale;
   const t = (obj: { bn: string; en: string }) => obj[locale];
@@ -26,25 +46,28 @@ export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale:
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const heroImage = typeUnits[0]?.photos[0]
-    ? `/img/stays/${typeUnits[0].slug}/01-${typeUnits[0].photos[0]}.jpg`
+    ? resolvePhotoUrl(typeUnits[0].slug, typeUnits[0].photos[0], 0)
     : '/img/hero/01-camp-milkyway.jpg';
 
   const waHref = useMemo(() => {
-    const estimate = calculateBookingEstimate({ staySlug: slug, guests: slug === 'jumghor' ? 5 : 2 });
+    const guests = slug === 'jumghor' ? 5 : 2;
+    const estimate = calculateBookingEstimate({ staySlug: slug, guests, stayTypes: allTypes });
     return buildWhatsAppBookingUrl({
       locale,
       staySlug: slug,
-      guests: slug === 'jumghor' ? 5 : 2,
+      guests,
       estimate,
+      whatsapp: site.whatsapp,
+      stayTypes: allTypes,
     });
-  }, [locale, slug]);
+  }, [locale, slug, allTypes, site.whatsapp]);
 
   const goodToKnow = [...COMMON_KNOW, ...stayType.extra_know];
   const includedItems = [...COMMON_INCLUDES, ...stayType.extra_inc];
 
   return (
     <>
-      <Navbar />
+      <Navbar site={site} />
       <main id="main-content">
         {/* Stay Hero */}
         <section className="stay-hero" aria-label={t({ bn: 'স্টে হিরো', en: 'Stay hero' })}>
@@ -107,40 +130,42 @@ export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale:
         </section>
 
         {/* Stay Layout */}
-        <div className="stay-layout">
+        <div className="container stay-layout">
           {/* Main Content */}
           <div className="stay-main">
             {/* Photo Gallery */}
             <Reveal>
-              <div className="g-grid" role="list" aria-label={t({ bn: 'ছবি গ্যালারি', en: 'Photo gallery' })}>
-                {typeUnits[0]?.photos.slice(0, 5).map((photo, i) => (
-                  <button
-                    key={photo}
-                    type="button"
-                    className={`g ${i === 0 ? 'first' : ''}`}
-                    onClick={() => { setLightboxIndex(i); setIsLightboxOpen(true); }}
-                    aria-label={t({ bn: `ছবি ${i + 1} দেখুন`, en: `View photo ${i + 1}` })}
-                  >
-                    <img
-                      src={`/img/stays/${typeUnits[0].slug}/${String(i + 1).padStart(2, '0')}-${photo}.jpg`}
-                      alt={t({ bn: `${stayType.badge.bn} - ছবি ${i + 1}`, en: `${stayType.badge.en} - Photo ${i + 1}` })}
-                      loading={i === 0 ? 'eager' : 'lazy'}
-                      width="800"
-                      height={i === 0 ? 500 : 400}
-                    />
-                  </button>
-                ))}
-                {allImages.length > 5 && (
-                  <button
-                    type="button"
-                    className="g more"
-                    onClick={() => { setLightboxIndex(5); setIsLightboxOpen(true); }}
-                    aria-label={t({ bn: `আরও ${allImages.length - 5} ছবি দেখুন`, en: `View ${allImages.length - 5} more photos` })}
-                  >
-                    <span className="bn" lang="bn">+{allImages.length - 5} ছবি</span>
-                    <span className="en" lang="en">+{allImages.length - 5} photos</span>
-                  </button>
-                )}
+              <div className="g-grid" aria-label={t({ bn: 'ছবি গ্যালারি', en: 'Photo gallery' })}>
+                {allImages.slice(0, 5).map((img, i) => {
+                  const hasMoreOverlay = i === 4 && allImages.length > 5;
+                  return (
+                    <button
+                      key={`${img.src}-${i}`}
+                      type="button"
+                      className={`g ${i === 0 ? 'first' : ''}`}
+                      onClick={() => { setLightboxIndex(i); setIsLightboxOpen(true); }}
+                      aria-label={
+                        hasMoreOverlay
+                          ? t({ bn: `আরও ${allImages.length - 5} ছবি দেখুন`, en: `View ${allImages.length - 5} more photos` })
+                          : t({ bn: `ছবি ${i + 1} দেখুন`, en: `View photo ${i + 1}` })
+                      }
+                    >
+                      <img
+                        src={img.src}
+                        alt={img.alt}
+                        loading={i === 0 ? 'eager' : 'lazy'}
+                        width="800"
+                        height={i === 0 ? 500 : 400}
+                      />
+                      {hasMoreOverlay && (
+                        <span className="more" aria-hidden="true">
+                          <span className="bn" lang="bn">+{allImages.length - 5} ছবি</span>
+                          <span className="en" lang="en">+{allImages.length - 5} photos</span>
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </Reveal>
 
@@ -337,7 +362,7 @@ export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale:
                     <span className="en" lang="en">Book on WhatsApp</span>
                   </a>
                   <a
-                    href={`tel:${SITE.phone_intl}`}
+                    href={`tel:${site.phone_intl}`}
                     className="btn btn-primary btn-block"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -397,13 +422,13 @@ export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale:
                 <span className="en" lang="en">Other Stay Options</span>
               </h2>
               <div className="stay-grid mt-8">
-                {Object.entries(TYPES)
+                {Object.entries(allTypes)
                   .filter(([key]) => key !== slug)
                   .slice(0, 3)
                   .map(([relSlug, type]) => {
-                    const unit = UNITS.find((u) => u.type === relSlug);
+                    const unit = allUnits.find((u) => u.type === relSlug);
                     const imgSrc = unit?.photos[0]
-                      ? `/img/stays/${unit.slug}/01-${unit.photos[0]}.jpg`
+                      ? resolvePhotoUrl(unit.slug, unit.photos[0], 0)
                       : '/img/hero/01-camp-milkyway.jpg';
 
                     return (
@@ -450,7 +475,7 @@ export function StayDetailClient({ slug, stayType, typeUnits, allImages, locale:
           </section>
         </Reveal>
       </main>
-      <Footer />
+      <Footer site={site} />
 
       {/* Lightbox */}
       <Lightbox

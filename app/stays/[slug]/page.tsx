@@ -1,31 +1,38 @@
 import { getLocale } from '@/lib/bilingual.server';
 import { notFound } from 'next/navigation';
 import { StayDetailClient } from './StayDetailClient';
-import { type StayType, type StayUnit, TYPES, UNITS, SITE } from '@/lib/content';
+import { getStayTypes, getStayUnits, getSettings } from '@/lib/db-content';
+
+export const dynamic = 'force-dynamic';
 
 interface StayDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return Object.keys(TYPES).map((slug) => ({ slug }));
+function resolvePhotoUrl(unitSlug: string, photo: string, index: number): string {
+  if (photo.startsWith('http://') || photo.startsWith('https://') || photo.startsWith('/')) {
+    return photo;
+  }
+  return `/img/stays/${unitSlug}/${String(index + 1).padStart(2, '0')}-${photo}.jpg`;
 }
 
 export default async function StayDetailPage({ params }: StayDetailPageProps) {
   const { slug } = await params;
-  const locale = await getLocale();
+  const [locale, allTypes, allUnits, site] = await Promise.all([
+    getLocale(),
+    getStayTypes(),
+    getStayUnits(),
+    getSettings(),
+  ]);
 
-  // Get stay type from content
-  const stayType = TYPES[slug];
+  const stayType = allTypes[slug];
   if (!stayType) notFound();
 
-  // Get units for this type
-  const typeUnits = UNITS.filter((u) => u.type === slug);
+  const typeUnits = allUnits.filter((u) => u.type === slug);
 
-  // Prepare all images for lightbox
   const allImages = typeUnits.flatMap((unit) =>
     unit.photos.map((photo, i) => ({
-      src: `/img/stays/${unit.slug}/${String(i + 1).padStart(2, '0')}-${photo}.jpg`,
+      src: resolvePhotoUrl(unit.slug, photo, i),
       alt: `${unit.name.bn} - ছবি ${i + 1} / ${unit.name.en} - Photo ${i + 1}`,
       caption: unit.name,
     }))
@@ -37,6 +44,9 @@ export default async function StayDetailPage({ params }: StayDetailPageProps) {
       stayType={stayType}
       typeUnits={typeUnits}
       allImages={allImages}
+      allTypes={allTypes}
+      allUnits={allUnits}
+      site={site}
       locale={locale}
     />
   );

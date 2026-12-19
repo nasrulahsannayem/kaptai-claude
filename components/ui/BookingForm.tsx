@@ -2,7 +2,8 @@
 
 import { useState, useMemo, FormEvent } from 'react';
 import { type Locale, useLang } from '@/lib/bilingual';
-import { TYPES } from '@/lib/content';
+import { TYPES as TYPES_SEED, SITE as SITE_SEED, type StayType } from '@/lib/content';
+import type { SiteConfig } from '@/lib/db-content';
 import {
   calculateBookingEstimate,
   buildWhatsAppBookingUrl,
@@ -13,20 +14,28 @@ import {
 interface BookingFormProps {
   locale: Locale;
   defaultStaySlug?: string;
+  stays?: Record<string, StayType>;
+  site?: SiteConfig;
 }
 
-export function BookingForm({ locale: initialLocale, defaultStaySlug = 'tree' }: BookingFormProps) {
+export function BookingForm({
+  locale: initialLocale,
+  defaultStaySlug = 'tree',
+  stays = TYPES_SEED,
+  site = SITE_SEED,
+}: BookingFormProps) {
   const { lang } = useLang();
   const locale = lang || initialLocale;
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
   const today = new Date().toISOString().split('T')[0];
+  const initialStaySlug = defaultStaySlug in stays ? defaultStaySlug : Object.keys(stays)[0] || 'tree';
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    staySlug: defaultStaySlug in TYPES ? defaultStaySlug : 'tree',
+    staySlug: initialStaySlug,
     checkIn: '',
     checkOut: '',
     guests: 2,
@@ -41,8 +50,9 @@ export function BookingForm({ locale: initialLocale, defaultStaySlug = 'tree' }:
         guests: formData.guests,
         checkIn: formData.checkIn,
         checkOut: formData.checkOut,
+        stayTypes: stays,
       }),
-    [formData.staySlug, formData.guests, formData.checkIn, formData.checkOut]
+    [formData.staySlug, formData.guests, formData.checkIn, formData.checkOut, stays]
   );
 
   const checkOutMin = formData.checkIn ? nextDayIso(formData.checkIn) : nextDayIso(today);
@@ -57,8 +67,10 @@ export function BookingForm({ locale: initialLocale, defaultStaySlug = 'tree' }:
         guests: formData.guests,
         name: formData.name,
         estimate,
+        whatsapp: site.whatsapp,
+        stayTypes: stays,
       }),
-    [locale, formData.staySlug, formData.checkIn, formData.checkOut, formData.guests, formData.name, estimate]
+    [locale, formData.staySlug, formData.checkIn, formData.checkOut, formData.guests, formData.name, estimate, site.whatsapp, stays]
   );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -128,7 +140,7 @@ export function BookingForm({ locale: initialLocale, defaultStaySlug = 'tree' }:
           name: '',
           email: '',
           phone: '',
-          staySlug: defaultStaySlug in TYPES ? defaultStaySlug : 'tree',
+          staySlug: initialStaySlug,
           checkIn: '',
           checkOut: '',
           guests: 2,
@@ -160,7 +172,7 @@ export function BookingForm({ locale: initialLocale, defaultStaySlug = 'tree' }:
     }
   };
 
-  const stayEntries = Object.entries(TYPES);
+  const stayEntries = Object.entries(stays);
 
   return (
     <form

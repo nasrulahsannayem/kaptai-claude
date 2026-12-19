@@ -1,255 +1,248 @@
-'use client';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { count, desc, eq } from 'drizzle-orm';
+import { Calendar, FileText, Users, Settings, ShieldCheck, UserCog } from 'lucide-react';
+import { db } from '@/db';
+import { adminUsers, bookings, faqs, gallery, stays, teamMembers } from '@/db/schema';
+import { resolveCurrentAdmin } from '@/lib/api-guard';
+import { getLocale } from '@/lib/bilingual.server';
+import { isDatabaseConfigured } from '@/lib/db-error';
+import { ROLE_LABELS, canAccessAnyContent, hasPermission } from '@/lib/rbac';
+import { getStatusMeta } from '@/lib/booking-status';
 
-import { useState, useEffect } from 'react';
-import { bi, type Locale } from '@/lib/bilingual';
-import { fetchDashboard } from './lib/dashboard-fetch';
+export const dynamic = 'force-dynamic';
 
-export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<'settings' | 'team'>('settings');
-  const [settings, setSettings] = useState<any>({});
-  const [team, setTeam] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
-  const [locale, setLocale] = useState<Locale>('en');
+export default async function AdminDashboardPage() {
+  const resolution = await resolveCurrentAdmin();
+  const locale = await getLocale();
 
-  // New team member form state
-  const [newMember, setNewMember] = useState({ name: '', role: '', phone: '', image: '', displayOrder: 0 });
+  if (resolution.status !== 'ok') {
+    redirect('/admin/login');
+  }
 
+  const { admin } = resolution;
   const t = (obj: { bn: string; en: string }) => obj[locale];
+  const canBookings = hasPermission(admin.role, admin.permissions, 'bookings', 'view');
+  const canContent = canAccessAnyContent(admin.role, admin.permissions, 'view');
+  const canTeam = hasPermission(admin.role, admin.permissions, 'team', 'view');
+  const canSettings = hasPermission(admin.role, admin.permissions, 'settings', 'view');
+  const isSuper = admin.role === 'super_admin';
 
-  // Initialize locale
-  useEffect(() => {
-    const savedLang = localStorage.getItem('kev-lang') as Locale | null;
-    if (savedLang === 'bn' || savedLang === 'en') {
-      setLocale(savedLang);
-    }
-  }, []);
+  let counts = {
+    bookings: 0,
+    pending: 0,
+    stays: 0,
+    gallery: 0,
+    faqs: 0,
+    team: 0,
+    admins: 0,
+  };
+  let recentBookings: Array<{
+    id: number;
+    guestName: string;
+    room: string | null;
+    status: string | null;
+    checkIn: Date;
+    amount: string;
+  }> = [];
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  async function fetchDashboardData() {
-    setLoading(true);
+  if (isDatabaseConfigured()) {
     try {
-      const { settings, team } = await fetchDashboard();
-      setSettings(settings);
-      setTeam(team);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+      const [
+        totalBookingsRes,
+        pendingBookingsRes,
+        staysRes,
+        galleryRes,
+        faqsRes,
+        teamRes,
+        adminsRes,
+        recentRows,
+      ] = await Promise.all([
+        db.select({ n: count() }).from(bookings),
+        db.select({ n: count() }).from(bookings).where(eq(bookings.status, 'pending')),
+        db.select({ n: count() }).from(stays),
+        db.select({ n: count() }).from(gallery),
+        db.select({ n: count() }).from(faqs),
+        db.select({ n: count() }).from(teamMembers),
+        isSuper ? db.select({ n: count() }).from(adminUsers) : Promise.resolve([{ n: 0 }]),
+        canBookings
+          ? db
+              .select({
+                id: bookings.id,
+                guestName: bookings.guestName,
+                room: bookings.room,
+                status: bookings.status,
+                checkIn: bookings.checkIn,
+                amount: bookings.amount,
+              })
+              .from(bookings)
+              .orderBy(desc(bookings.createdAt), desc(bookings.id))
+              .limit(6)
+          : Promise.resolve([]),
+      ]);
+
+      counts = {
+        bookings: Number(totalBookingsRes[0]?.n ?? 0),
+        pending: Number(pendingBookingsRes[0]?.n ?? 0),
+        stays: Number(staysRes[0]?.n ?? 0),
+        gallery: Number(galleryRes[0]?.n ?? 0),
+        faqs: Number(faqsRes[0]?.n ?? 0),
+        team: Number(teamRes[0]?.n ?? 0),
+        admins: Number(adminsRes[0]?.n ?? 0),
+      };
+      recentBookings = recentRows;
+    } catch (error) {
+      console.error('[admin/dashboard] Failed to load overview stats:', error);
     }
   }
 
-  async function handleSaveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    setMessage(t({ bn: 'সংরক্ষণ হচ্ছে...', en: 'Saving...' }));
-    try {
-      const res = await fetch('/api/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: 'general', value: settings }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setMessage(t({ bn: 'সেটিংস সফলভাবে সংরক্ষিত!', en: 'Settings saved successfully!' }));
-      } else if (data.code === 'DB_UNAVAILABLE') {
-        setMessage(t({ bn: 'ডাটাবেস এখন সংযুক্ত নয়। সংরক্ষণ করতে MySQL সংযোগ চালু করুন।', en: 'Database is not connected. Configure MySQL to save changes.' }));
-      } else {
-        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + (data.error || t({ bn: 'ব্যর্থ হয়েছে', en: 'Request failed' })));
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + msg);
-    }
-  }
-
-  async function handleAddTeamMember(e: React.FormEvent) {
-    e.preventDefault();
-    setMessage(t({ bn: 'টিম মেম্বার যোগ হচ্ছে...', en: 'Adding team member...' }));
-    try {
-      const res = await fetch('/api/team', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newMember),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setMessage(t({ bn: 'টিম মেম্বার যোগ করা হয়েছে!', en: 'Team member added!' }));
-        setNewMember({ name: '', role: '', phone: '', image: '', displayOrder: 0 });
-        fetchDashboardData();
-      } else if (data.code === 'DB_UNAVAILABLE') {
-        setMessage(t({ bn: 'ডাটাবেস এখন সংযুক্ত নয়। সংরক্ষণ করতে MySQL সংযোগ চালু করুন।', en: 'Database is not connected. Configure MySQL to save changes.' }));
-      } else {
-        setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + (data.error || t({ bn: 'ব্যর্থ হয়েছে', en: 'Request failed' })));
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setMessage(t({ bn: 'ত্রুটি: ', en: 'Error: ' }) + msg);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <div className="inline-block w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="text-gray-600">{t({ bn: 'অ্যাডমিন ড্যাশবোর্ড লোড হচ্ছে...', en: 'Loading Admin Dashboard...' })}</p>
-      </div>
-    );
-  }
+  const shortcuts = [
+    {
+      href: '/admin/bookings',
+      icon: Calendar,
+      title: { bn: 'বুকিং পরিচালনা', en: 'Bookings' },
+      desc: { bn: 'রিজার্ভেশন, স্ট্যাটাস ও পেমেন্ট হিসাব দেখুন', en: 'Track guest stays, check-ins, and dues' },
+      visible: canBookings,
+    },
+    {
+      href: '/admin/content',
+      icon: FileText,
+      title: { bn: 'কন্টেন্ট CMS', en: 'Content CMS' },
+      desc: { bn: 'স্টে, খাবার, গ্যালারি ও FAQ এডিট করুন', en: 'Update stays, meals, gallery photos, and FAQs' },
+      visible: canContent,
+    },
+    {
+      href: '/admin/team',
+      icon: Users,
+      title: { bn: 'টিম ম্যানেজমেন্ট', en: 'Team Members' },
+      desc: { bn: 'টিম মেম্বার যোগ ও আপডেট করুন', en: 'Manage team profiles shown on the website' },
+      visible: canTeam,
+    },
+    {
+      href: '/admin/settings',
+      icon: Settings,
+      title: { bn: 'সাইট সেটিংস', en: 'Site Settings' },
+      desc: { bn: 'ফোন, হোয়াটসঅ্যাপ, ঠিকানা ও ম্যাপ লিংক', en: 'Contact numbers, WhatsApp, address, and links' },
+      visible: canSettings,
+    },
+    {
+      href: '/admin/users',
+      icon: ShieldCheck,
+      title: { bn: 'ইউজার ও রোল', en: 'Users & Roles' },
+      desc: { bn: 'নতুন অ্যাডমিন ও মডিউল পারমিশন পরিচালনা', en: 'Manage accounts, role presets, and passwords' },
+      visible: isSuper,
+    },
+    {
+      href: '/admin/account',
+      icon: UserCog,
+      title: { bn: 'আমার অ্যাকাউন্ট', en: 'My Account' },
+      desc: { bn: 'নাম, ইমেইল এবং পাসওয়ার্ড পরিবর্তন করুন', en: 'Update your display name, email, or password' },
+      visible: true,
+    },
+  ].filter((item) => item.visible);
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label={t({ bn: 'ড্যাশবোর্ড সেকশন', en: 'Dashboard sections' })}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'settings'}
-          onClick={() => setActiveTab('settings')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'settings'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-          }`}
-        >
-          {t({ bn: 'সাধারণ সেটিংস', en: 'General Settings' })}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'team'}
-          onClick={() => setActiveTab('team')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'team'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-          }`}
-        >
-          {t({ bn: 'টিম মেম্বার', en: 'Team Members' })}
-        </button>
+      <div>
+        <h1 className="text-2xl font-display font-medium text-slate-900">
+          {t({ bn: `স্বাগতম, ${admin.name}`, en: `Welcome, ${admin.name}` })}
+        </h1>
+        <p className="text-sm text-slate-600 mt-1 mb-0">
+          {ROLE_LABELS[admin.role]?.[locale] ?? admin.role} · {admin.email}
+        </p>
       </div>
 
-      {message && (
-        <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md" role="status">
-          {message}
+      {/* Live Overview Metrics */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        {canBookings && (
+          <>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <div className="text-xs text-slate-500">{t({ bn: 'মোট বুকিং', en: 'Total Bookings' })}</div>
+              <div className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">{counts.bookings}</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <div className="text-xs text-slate-500">{t({ bn: 'অপেক্ষমান', en: 'Pending' })}</div>
+              <div className="text-2xl font-semibold text-amber-700 mt-1 tabular-nums">{counts.pending}</div>
+            </div>
+          </>
+        )}
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-xs text-slate-500">{t({ bn: 'স্টে ক্যাটাগরি', en: 'Stay Types' })}</div>
+          <div className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">{counts.stays}</div>
         </div>
-      )}
-
-      {activeTab === 'settings' && (
-        <div className="bg-white shadow overflow-hidden sm:rounded-lg p-6">
-          <h3 className="text-lg font-medium leading-6 text-gray-900 mb-4">{t({ bn: 'সাধারণ কনফিগারেশন', en: 'General Configuration' })}</h3>
-          <form onSubmit={handleSaveSettings} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">{t({ bn: 'হোয়াটসঅ্যাপ নম্বর', en: 'WhatsApp Number' })}</label>
-              <input
-                type="text"
-                value={settings.whatsapp || ''}
-                onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
-                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">{t({ bn: 'ফোন নম্বর', en: 'Phone Number' })}</label>
-              <input
-                type="text"
-                value={settings.phone || ''}
-                onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">{t({ bn: 'ইমেইল ঠিকানা', en: 'Email Address' })}</label>
-              <input
-                type="email"
-                value={settings.email || ''}
-                onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-              />
-            </div>
-            <button
-              type="submit"
-              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none"
-            >
-              {t({ bn: 'সেটিংস সংরক্ষণ', en: 'Save Settings' })}
-            </button>
-          </form>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-xs text-slate-500">{t({ bn: 'গ্যালারি ছবি', en: 'Gallery Items' })}</div>
+          <div className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">{counts.gallery}</div>
         </div>
-      )}
-
-      {activeTab === 'team' && (
-        <div className="space-y-6">
-          <div className="bg-white shadow overflow-hidden sm:rounded-lg p-6">
-            <h3 className="text-lg font-medium leading-6 text-gray-900 mb-4">{t({ bn: 'টিম মেম্বার যোগ করুন', en: 'Add Team Member' })}</h3>
-            <form onSubmit={handleAddTeamMember} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">{t({ bn: 'নাম', en: 'Name' })}</label>
-                <input
-                  type="text"
-                  required
-                  value={newMember.name}
-                  onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">{t({ bn: 'ভূমিকা', en: 'Role' })}</label>
-                <input
-                  type="text"
-                  required
-                  value={newMember.role}
-                  onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">{t({ bn: 'ফোন', en: 'Phone' })}</label>
-                <input
-                  type="text"
-                  required
-                  value={newMember.phone}
-                  onChange={(e) => setNewMember({ ...newMember, phone: e.target.value })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">{t({ bn: 'ছবির URL', en: 'Image URL' })}</label>
-                <input
-                  type="text"
-                  required
-                  value={newMember.image}
-                  onChange={(e) => setNewMember({ ...newMember, image: e.target.value })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <button
-                  type="submit"
-                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none"
-                >
-                  {t({ bn: 'টিম মেম্বার যোগ করুন', en: 'Add Team Member' })}
-                </button>
-              </div>
-            </form>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-xs text-slate-500">{t({ bn: 'প্রশ্নোত্তর', en: 'FAQs' })}</div>
+          <div className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">{counts.faqs}</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="text-xs text-slate-500">{isSuper ? t({ bn: 'অ্যাডমিন ইউজার', en: 'Admin Users' }) : t({ bn: 'টিম সদস্য', en: 'Team Members' })}</div>
+          <div className="text-2xl font-semibold text-emerald-700 mt-1 tabular-nums">
+            {isSuper ? counts.admins : counts.team}
           </div>
+        </div>
+      </div>
 
-          <div className="bg-white shadow overflow-hidden sm:rounded-lg p-6">
-            <h3 className="text-lg font-medium leading-6 text-gray-900 mb-4">{t({ bn: 'বর্তমান টিম মেম্বার', en: 'Existing Team Members' })}</h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {team.map((member) => (
-                <div key={member.id} className="border border-gray-200 rounded-lg p-4 flex flex-col items-center">
-                  <img src={member.image} alt={member.name} className="w-24 h-24 rounded-full object-cover mb-2" />
-                  <h4 className="font-bold">{member.name}</h4>
-                  <p className="text-sm text-gray-600">{member.role}</p>
-                  <p className="text-xs text-gray-500">{member.phone}</p>
+      {/* Quick Module Access */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {shortcuts.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link
+              key={card.href}
+              href={card.href}
+              className="bg-white border border-slate-200 rounded-xl p-5 hover:border-emerald-400 hover:shadow-sm transition-all no-underline flex items-start gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                <Icon className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-slate-900">{t(card.title)}</h2>
+                <p className="text-xs text-slate-600 mt-1 mb-0">{t(card.desc)}</p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Recent Bookings Preview */}
+      {canBookings && recentBookings.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">
+              {t({ bn: 'সাম্প্রতিক বুকিং', en: 'Recent Bookings' })}
+            </h2>
+            <Link href="/admin/bookings" className="text-xs font-medium text-emerald-700 hover:underline no-underline">
+              {t({ bn: 'সব দেখুন', en: 'View all' })}
+            </Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {recentBookings.map((b) => {
+              const meta = getStatusMeta(b.status);
+              return (
+                <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-4 text-sm">
+                  <div className="min-w-0">
+                    <div className="font-medium text-slate-900 truncate">
+                      #{b.id} · {b.guestName}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {b.room || '—'} · {new Date(b.checkIn).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs font-medium text-slate-700 tabular-nums">
+                      ৳{Math.round(Number(b.amount || 0)).toLocaleString('en-US')}
+                    </span>
+                    <span className={`px-2 py-0.5 text-xs font-medium rounded-full border ${meta.badgeClass}`}>
+                      {meta.label[locale]}
+                    </span>
+                  </div>
                 </div>
-              ))}
-              {team.length === 0 && (
-                <div className="col-span-full text-center py-8 text-gray-500">
-                  {t({ bn: 'কোনো টিম মেম্বার নেই। উপরে একটি যোগ করুন।', en: 'No team members yet. Add one above.' })}
-                </div>
-              )}
-            </div>
+              );
+            })}
           </div>
         </div>
       )}

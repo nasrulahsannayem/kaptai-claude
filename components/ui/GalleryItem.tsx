@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { type Locale } from '@/lib/bilingual';
-import { type GalleryItem, GAL_CATS, gallerySrc, galleryFull } from '@/lib/content';
+import type { Bi, Locale } from '@/lib/bilingual';
+import { type GalleryItem, GAL_CATS as GAL_CATS_SEED, gallerySrc, galleryFull } from '@/lib/content';
 import { GalleryImage } from './Lightbox';
 
 interface GalleryItemProps {
@@ -69,9 +69,11 @@ export function GalleryMasonry({ items, locale }: GalleryMasonryProps) {
 export function GalleryCategoryFilter({
   locale,
   onCategoryChange,
+  categories = GAL_CATS_SEED,
 }: {
   locale: Locale;
   onCategoryChange: (cat: string) => void;
+  categories?: [string, Bi][];
 }) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const [activeCategory, setActiveCategory] = useState('all');
@@ -94,7 +96,7 @@ export function GalleryCategoryFilter({
         <span className="bn" lang="bn">সব</span>
         <span className="en" lang="en">All</span>
       </button>
-      {GAL_CATS.map(([cat, label]) => (
+      {categories.map(([cat, label]) => (
         <button
           key={cat}
           type="button"

@@ -232,6 +232,7 @@ html[lang=bn] .steps li::before{content:counter(s,bengali)}
 /* booking */
 .book{background:linear-gradient(155deg,var(--ink) 0%,#164447 100%);color:#e3eeed;overflow:hidden}
 .book h2,.book h3{color:#fff}
+.book .booking-form h3,.book .contact-card h3{color:var(--ink)}
 .book-grid{display:grid;gap:2rem}
 @media(min-width:980px){.book-grid{grid-template-columns:6fr 5fr;gap:3rem;align-items:start}}
 .book .steps li::before{background:var(--sun);color:var(--ink)}

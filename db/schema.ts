@@ -1,4 +1,4 @@
-import { mysqlTable, int, varchar, text, json, timestamp, boolean } from 'drizzle-orm/mysql-core';
+import { mysqlTable, int, varchar, text, json, timestamp, boolean, decimal } from 'drizzle-orm/mysql-core';
 
 export const settings = mysqlTable('settings', {
   id: int('id').autoincrement().primaryKey(),
@@ -109,18 +109,48 @@ export const experiences = mysqlTable('experiences', {
 
 export const bookings = mysqlTable('bookings', {
   id: int('id').autoincrement().primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull(),
-  phone: text('phone').notNull(),
-  staySlug: text('stay_slug').notNull(),
+  guestName: varchar('guest_name', { length: 255 }).notNull(),
   checkIn: timestamp('check_in').notNull(),
   checkOut: timestamp('check_out').notNull(),
-  guests: int('guests').notNull(),
+  status: varchar('status', { length: 50 }).default('pending'),
+  room: varchar('room', { length: 255 }),
+  amount: decimal('amount', { precision: 10, scale: 2 }).notNull().default('0.00'),
+  phone: varchar('phone', { length: 50 }),
+  trxId: varchar('trx_id', { length: 100 }),
   createdAt: timestamp('created_at').defaultNow(),
-  status: text('status').default('pending'),
+  email: varchar('email', { length: 255 }),
+  address: varchar('address', { length: 255 }),
+  nid: varchar('nid', { length: 50 }),
+  discount: decimal('discount', { precision: 10, scale: 2 }).default('0.00'),
+  paidAmount: decimal('paid_amount', { precision: 10, scale: 2 }).default('0.00'),
+  dueAmount: decimal('due_amount', { precision: 10, scale: 2 }).default('0.00'),
+  createdBy: varchar('created_by', { length: 255 }).default('System'),
+  updatedBy: varchar('updated_by', { length: 255 }).default('System'),
+  staySlug: varchar('stay_slug', { length: 191 }),
+  guests: int('guests'),
 });
 
 export const adminUsers = mysqlTable('admin_users', {
   id: int('id').autoincrement().primaryKey(),
+  name: varchar('name', { length: 191 }).notNull().default('Admin'),
   email: varchar('email', { length: 191 }).notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  role: varchar('role', { length: 32 }).notNull().default('viewer'),
+  permissions: json('permissions').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  tokenVersion: int('token_version').notNull().default(1),
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
+  lastLoginAt: timestamp('last_login_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  createdById: int('created_by_id'),
+});
+
+export const adminAuditLogs = mysqlTable('admin_audit_logs', {
+  id: int('id').autoincrement().primaryKey(),
+  actorUserId: int('actor_user_id'),
+  targetUserId: int('target_user_id'),
+  action: varchar('action', { length: 64 }).notNull(),
+  summary: varchar('summary', { length: 255 }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });

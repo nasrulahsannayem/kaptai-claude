@@ -4,15 +4,20 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useLang } from '@/lib/bilingual';
 import { LanguageToggle } from './LanguageToggle';
-import { SITE, NAV } from '@/lib/content';
+import { SITE as SITE_SEED, NAV } from '@/lib/content';
+import type { SiteConfig } from '@/lib/db-content';
 
-export function Navbar() {
+interface NavbarProps {
+  site?: SiteConfig;
+}
+
+export function Navbar({ site = SITE_SEED }: NavbarProps) {
   const { lang } = useLang();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const t = (obj: { bn: string; en: string }) => obj[lang];
-  const waHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
-    lang === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en
+  const waHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+    lang === 'bn' ? site.wa_default_bn : site.wa_default_en
   )}`;
 
   // Close drawer on Escape key
@@ -31,7 +36,7 @@ export function Navbar() {
       <header className="site-header" role="banner">
         <nav className="nav" aria-label={t({ bn: 'প্রধান নেভিগেশন', en: 'Main navigation' })}>
           {/* Brand */}
-          <Link href="/" className="brand" aria-label={t({ bn: 'কাপ্তাই ইকো ভ্যালি - হোম', en: 'Kaptai Eco Valley - Home' })}>
+          <Link href="/" className="brand" aria-label={t({ bn: `${site.name_bn} - হোম`, en: `${site.name_en} - Home` })}>
             <img
               src="/img/logo.png"
               alt=""
@@ -41,12 +46,12 @@ export function Navbar() {
             />
             <div>
               <b>
-                <span className="bn" lang="bn">{SITE.name_bn}</span>
-                <span className="en" lang="en">{SITE.name_en}</span>
+                <span className="bn" lang="bn">{site.name_bn}</span>
+                <span className="en" lang="en">{site.name_en}</span>
               </b>
               <small>
-                <span className="bn" lang="bn">{SITE.location_bn}</span>
-                <span className="en" lang="en">{SITE.location_en}</span>
+                <span className="bn" lang="bn">{site.location_bn}</span>
+                <span className="en" lang="en">{site.location_en}</span>
               </small>
             </div>
           </Link>

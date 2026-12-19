@@ -4,7 +4,7 @@ import './globals.css';
 import './styles/site.css';
 import { SessionProviderWrapper } from '@/components/session-provider';
 import { getLocale, type Locale, LANG_COOKIE } from '@/lib/bilingual.server';
-import { SITE } from '@/lib/content';
+import { getSettings, type SiteConfig } from '@/lib/db-content';
 
 // Fonts
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -18,22 +18,23 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const [locale, site] = await Promise.all([getLocale(), getSettings()]);
   const t = (obj: { bn: string; en: string }) => obj[locale];
+  const siteTitle = t({ bn: site.name_bn, en: site.name_en });
 
   return {
     title: {
-      default: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
-      template: `%s | ${t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' })}`,
+      default: siteTitle,
+      template: `%s | ${siteTitle}`,
     },
     description: t({
       bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট। ট্রি হাউজ, কটেজ, জুমঘর বা টেন্ট — থাকুন প্রকৃতির ঠিক মাঝখানে।',
       en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati. Tree houses, cottages, jumghors or tents — stay right inside nature.',
     }),
     keywords: ['eco resort', 'Kaptai Lake', 'Rangamati', 'tree house', 'cottage', 'camping', 'jumghor', 'বাংলা'],
-    authors: [{ name: 'Kaptai Eco Valley' }],
-    creator: 'Kaptai Eco Valley',
-    publisher: 'Kaptai Eco Valley',
+    authors: [{ name: site.name_en }],
+    creator: site.name_en,
+    publisher: site.name_en,
     robots: {
       index: true,
       follow: true,
@@ -48,55 +49,55 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: 'website',
       locale: locale === 'bn' ? 'bn_BD' : 'en_US',
-      url: SITE.domain,
-      siteName: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
-      title: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
+      url: site.domain,
+      siteName: siteTitle,
+      title: siteTitle,
       description: t({
         bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট।',
         en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati.',
       }),
       images: [
         {
-          url: `${SITE.domain}/img/og-cover.jpg`,
+          url: `${site.domain}/img/og-cover.jpg`,
           width: 1200,
           height: 630,
-          alt: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
+          alt: siteTitle,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
+      title: siteTitle,
       description: t({
         bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট।',
         en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati.',
       }),
-      images: [`${SITE.domain}/img/og-cover.jpg`],
+      images: [`${site.domain}/img/og-cover.jpg`],
     },
     alternates: {
-      canonical: SITE.domain,
+      canonical: site.domain,
       languages: {
-        bn: `${SITE.domain}/bn`,
-        en: `${SITE.domain}/en`,
+        bn: `${site.domain}/bn`,
+        en: `${site.domain}/en`,
       },
     },
   };
 }
 
 // JSON-LD structured data
-function generateJsonLd(locale: Locale) {
+function generateJsonLd(locale: Locale, site: SiteConfig) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
   return {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
-    name: t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' }),
-    url: SITE.domain,
-    telephone: SITE.phone_intl,
-    email: SITE.email,
+    name: t({ bn: site.name_bn, en: site.name_en }),
+    url: site.domain,
+    telephone: site.phone_intl,
+    email: site.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: t({ bn: 'কাপ্তাই ইকো ভ্যালি, লংগদু', en: 'Kaptai Eco Valley, Langadu' }),
+      streetAddress: t({ bn: site.address_bn, en: site.address_en }),
       addressLocality: 'Rangamati',
       addressCountry: 'BD',
     },
@@ -108,7 +109,7 @@ function generateJsonLd(locale: Locale) {
     priceRange: '৳1400-৳3500 per person',
     currenciesAccepted: 'BDT',
     paymentAccepted: 'Cash, bKash, Bank Transfer',
-    hasMap: SITE.mapsUrl,
+    hasMap: site.mapsUrl,
     description: t({
       bn: 'রাঙ্গামাটির লংগদুতে কাপ্তাই লেকের তীরে ১০০% সোলারে চলা ইকো রিসোর্ট।',
       en: 'A 100% solar-powered eco resort on Kaptai Lake in Langadu, Rangamati.',
@@ -128,7 +129,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const locale = await getLocale();
+  const [locale, site] = await Promise.all([getLocale(), getSettings()]);
 
   return (
     <html lang={locale} className={`${inter.variable} ${tiroBangla.variable} ${fraunces.variable} js`}>
@@ -155,7 +156,7 @@ export default async function RootLayout({
         {/* JSON-LD Structured Data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(generateJsonLd(locale)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(generateJsonLd(locale, site)) }}
         />
 
         {/* Favicon & Icons */}

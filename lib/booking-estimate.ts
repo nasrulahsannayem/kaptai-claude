@@ -1,5 +1,5 @@
 import type { Locale } from './bilingual';
-import { TYPES, SITE } from './content';
+import { TYPES, SITE, type StayType } from './content';
 
 export interface BookingEstimate {
   staySlug: string;
@@ -19,9 +19,9 @@ export interface BookingEstimate {
 /**
  * Normalize a stay slug alias (e.g. "tree-house") to its TYPES key ("tree").
  */
-export function resolveStaySlug(rawSlug: string): string {
+export function resolveStaySlug(rawSlug: string, stayTypes: Record<string, StayType> = TYPES): string {
   const key = rawSlug.trim().toLowerCase();
-  if (key in TYPES) return key;
+  if (key in stayTypes || key in TYPES) return key;
   const aliases: Record<string, string> = {
     'tree-house': 'tree',
     'exclusive-cottage': 'cottage',
@@ -74,7 +74,11 @@ export function calculateNights(checkIn: string, checkOut: string): number {
 /**
  * Compute the nightly rate using the resort's published pricing rules.
  */
-function calculateNightlyRate(slug: string, guests: number): {
+function calculateNightlyRate(
+  slug: string,
+  guests: number,
+  stayTypes: Record<string, StayType> = TYPES
+): {
   nightlyTotal: number;
   billedGuests: number;
   minGuestsApplied: boolean;
@@ -112,8 +116,13 @@ function calculateNightlyRate(slug: string, guests: number): {
     };
   }
 
-  // tent / camping
-  return { nightlyTotal: safeGuests * 1400, billedGuests: safeGuests, minGuestsApplied: false };
+  if (slug === 'tent') {
+    return { nightlyTotal: safeGuests * 1400, billedGuests: safeGuests, minGuestsApplied: false };
+  }
+
+  const customAmt = stayTypes[slug]?.price?.amt;
+  const fallbackAmt = Number.isFinite(customAmt) && customAmt > 0 ? customAmt : 1400;
+  return { nightlyTotal: safeGuests * fallbackAmt, billedGuests: safeGuests, minGuestsApplied: false };
 }
 
 /**
@@ -124,9 +133,11 @@ export function calculateBookingEstimate(input: {
   guests: number;
   checkIn?: string;
   checkOut?: string;
+  stayTypes?: Record<string, StayType>;
 }): BookingEstimate {
-  const staySlug = resolveStaySlug(input.staySlug);
-  const stay = TYPES[staySlug];
+  const stayTypes = input.stayTypes ?? TYPES;
+  const staySlug = resolveStaySlug(input.staySlug, stayTypes);
+  const stay = stayTypes[staySlug] ?? TYPES[staySlug] ?? TYPES.tree;
   const guests = Math.max(1, Math.min(20, Math.floor(input.guests) || 1));
   const checkIn = input.checkIn ?? '';
   const checkOut = input.checkOut ?? '';
@@ -143,7 +154,7 @@ export function calculateBookingEstimate(input: {
       : null;
 
   const nights = rawNights > 0 ? rawNights : 1;
-  const { nightlyTotal, billedGuests, minGuestsApplied } = calculateNightlyRate(staySlug, guests);
+  const { nightlyTotal, billedGuests, minGuestsApplied } = calculateNightlyRate(staySlug, guests, stayTypes);
   const total = nightlyTotal * nights;
   const advance = Math.round(total * 0.5);
   const perPersonNight = Math.round(nightlyTotal / guests);
@@ -187,13 +198,16 @@ export function buildWhatsAppBookingUrl(params: {
   guests?: number;
   name?: string;
   estimate?: BookingEstimate | null;
+  whatsapp?: string;
+  stayTypes?: Record<string, StayType>;
 }): string {
-  const { locale, staySlug, checkIn, checkOut, guests, name, estimate } = params;
-  let message = locale === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en;
+  const { locale, staySlug, checkIn, checkOut, guests, name, estimate, whatsapp, stayTypes = TYPES } = params;
+  const waNumber = whatsapp?.trim() || SITE.whatsapp;
+  let message: string = locale === 'bn' ? SITE.wa_default_bn : SITE.wa_default_en;
 
   if (staySlug) {
-    const slug = resolveStaySlug(staySlug);
-    const stay = TYPES[slug];
+    const slug = resolveStaySlug(staySlug, stayTypes);
+    const stay = stayTypes[slug] ?? TYPES[slug] ?? TYPES.tree;
     const parts: string[] = [];
 
     if (locale === 'bn') {
@@ -221,5 +235,5 @@ export function buildWhatsAppBookingUrl(params: {
     message = parts.join('\n');
   }
 
-  return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 }

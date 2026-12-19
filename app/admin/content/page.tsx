@@ -1,74 +1,263 @@
-import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
-import { isAdminEmail } from '@/lib/admin';
+import { asc } from 'drizzle-orm';
+import { db } from '@/db';
+import { stays, posters, experiences, meals, gallery, faqs } from '@/db/schema';
+import { resolveCurrentAdmin } from '@/lib/api-guard';
+import { canAccessAnyContent, hasPermission } from '@/lib/rbac';
 import { getLocale } from '@/lib/bilingual.server';
+import { isDatabaseConfigured } from '@/lib/db-error';
+import {
+  getHero,
+  getCta,
+  getReach,
+  getGalleryCats,
+  getFaqCats,
+  getStayTypes,
+  getPosters,
+  getExperiences,
+  getMeals,
+  getGallery,
+  getFaqs,
+} from '@/lib/db-content';
+import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
+import {
+  ContentManagerClient,
+  type DbStayRow,
+  type DbPosterRow,
+  type DbExperienceRow,
+  type DbMealRow,
+  type DbGalleryRow,
+  type DbFaqRow,
+} from '@/components/admin/ContentManagerClient';
 
-const CONTENT_SECTIONS = [
-  { key: 'hero', label: { bn: 'হিরো সেকশন', en: 'Hero Section' }, desc: { bn: 'হিরো স্লাইড, শিরোনাম, সাবটাইটেল, তথ্য', en: 'Hero slides, headline, subheadline, facts' } },
-  { key: 'stays', label: { bn: 'থাকার ধরন ও ইউনিট', en: 'Stay Types & Units' }, desc: { bn: 'ট্রি হাউজ, কটেজ, জুমঘর, টেন্ট এবং তাদের ইউনিট', en: 'Tree house, cottage, jumghor, tent types and units' } },
-  { key: 'posters', label: { bn: 'পোস্টার কার্ড', en: 'Poster Cards' }, desc: { bn: 'প্যাকেজ পোস্টার কার্ডের শিরোনাম ও হিন্ট', en: 'Package poster card titles and hints' } },
-  { key: 'experiences', label: { bn: 'অনুভব ও এক্টিভিটি', en: 'Experiences & Activities' }, desc: { bn: 'সুইমিং, বোটিং, গেমস, হ্যামক, ক্যাম্পফায়ার', en: 'Swimming, boating, games, hammocks, campfire' } },
-  { key: 'ecoStrip', label: { bn: 'ইকো স্ট্রিপ', en: 'Eco Strip' }, desc: { bn: 'সোলার, ওয়াইফাই, লাইফ জ্যাকেট, বোট পিক-আপ, ওয়াশরুম', en: 'Solar, Wi-Fi, life jackets, boat pick-up, washrooms' } },
-  { key: 'meals', label: { bn: 'খাবার চার্ট', en: 'Meal Chart' }, desc: { bn: 'দুপুর, সন্ধ্যা, রাত, সকালের খাবারের বিস্তারিত', en: 'Lunch, evening snack, dinner, breakfast details' } },
-  { key: 'gallery', label: { bn: 'গ্যালারি', en: 'Gallery' }, desc: { bn: 'লেক, স্টে, এক্টিভিটি, ক্যাম্পিং, যাত্রাপথ ছবি', en: 'Lake, stays, activities, camping, journey photos' } },
-  { key: 'faqs', label: { bn: 'প্রশ্নোত্তর', en: 'FAQs' }, desc: { bn: 'বুকিং, থাকা, খাবার, যাতায়াত, ফান, নিয়ম ক্যাটাগরি', en: 'Booking, stay, food, reach, fun, rules categories' } },
-  { key: 'booking', label: { bn: 'বুকিং সেকশন', en: 'Booking Section' }, desc: { bn: 'বুকিং প্রক্রিয়া, নিয়ম, যোগাযোগের তথ্য', en: 'Booking process, rules, contact info' } },
-  { key: 'reach', label: { bn: 'যাতায়াত নির্দেশনা', en: 'Getting Here' }, desc: { bn: 'রাঙ্গামাটি ও ঢাকা থেকে রুট, লঞ্চ সময়, পিক-আপ', en: 'Routes from Rangamati & Dhaka, launch times, pick-up' } },
-  { key: 'team', label: { bn: 'টিম মেম্বার', en: 'Team Members' }, desc: { bn: 'ম্যানেজমেন্ট টিমের নাম, ভূমিকা, ফোন, ছবি', en: 'Management team names, roles, phones, images' } },
-];
+export const dynamic = 'force-dynamic';
 
 export default async function AdminContentPage() {
-  const session = await auth();
+  const resolution = await resolveCurrentAdmin();
   const locale = await getLocale();
 
-  if (!session?.user?.email || !isAdminEmail(session.user.email)) {
+  if (resolution.status !== 'ok') {
     redirect('/admin/login');
   }
 
-  const t = (obj: { bn: string; en: string }) => obj[locale];
+  const { role, permissions } = resolution.admin;
+  if (!canAccessAnyContent(role, permissions, 'view') && !hasPermission(role, permissions, 'settings', 'view')) {
+    return <AdminAccessDenied locale={locale} />;
+  }
+
+  const dbConnected = isDatabaseConfigured();
+  const [hero, cta, reach, galCats, faqCats] = await Promise.all([
+    getHero(),
+    getCta(),
+    getReach(),
+    getGalleryCats(),
+    getFaqCats(),
+  ]);
+
+  let staysRows: DbStayRow[] = [];
+  let posterRows: DbPosterRow[] = [];
+  let expRows: DbExperienceRow[] = [];
+  let mealRows: DbMealRow[] = [];
+  let galRows: DbGalleryRow[] = [];
+  let faqRows: DbFaqRow[] = [];
+  let dbUnavailable = !dbConnected;
+
+  if (dbConnected) {
+    try {
+      const [sDb, pDb, eDb, mDb, gDb, fDb] = await Promise.all([
+        db.select().from(stays).orderBy(asc(stays.id)),
+        db.select().from(posters).orderBy(asc(posters.id)),
+        db.select().from(experiences).orderBy(asc(experiences.id)),
+        db.select().from(meals).orderBy(asc(meals.id)),
+        db.select().from(gallery).orderBy(asc(gallery.displayOrder), asc(gallery.id)),
+        db.select().from(faqs).orderBy(asc(faqs.id)),
+      ]);
+
+      staysRows = sDb.map((s) => ({
+        id: s.id,
+        slug: s.slug,
+        cat: s.cat,
+        badgeBn: s.badgeBn,
+        badgeEn: s.badgeEn,
+        icon: s.icon,
+        taglineBn: s.taglineBn,
+        taglineEn: s.taglineEn,
+        descBn: Array.isArray(s.descBn) ? s.descBn.map(String) : ['', ''],
+        descEn: Array.isArray(s.descEn) ? s.descEn.map(String) : ['', ''],
+        capBn: s.capBn ?? '',
+        capEn: s.capEn ?? '',
+        attached: Boolean(s.attached),
+        washBn: s.washBn ?? '',
+        washEn: s.washEn ?? '',
+        powerBn: s.powerBn ?? '',
+        powerEn: s.powerEn ?? '',
+        wifiBn: s.wifiBn ?? '',
+        wifiEn: s.wifiEn ?? '',
+        chargeBn: s.chargeBn ?? '',
+        chargeEn: s.chargeEn ?? '',
+        priceAmt: s.priceAmt,
+        priceUnitBn: s.priceUnitBn,
+        priceUnitEn: s.priceUnitEn,
+        pricePrefix: Boolean(s.pricePrefix),
+      }));
+      posterRows = pDb.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        bn: p.bn,
+        en: p.en,
+        hintBn: p.hintBn,
+        hintEn: p.hintEn,
+      }));
+      expRows = eDb.map((e) => ({
+        id: e.id,
+        photo: e.photo,
+        icon: e.icon,
+        bnTitle: e.bnTitle,
+        enTitle: e.enTitle,
+        bnText: e.bnText,
+        enText: e.enText,
+      }));
+      mealRows = mDb.map((m) => ({
+        id: m.id,
+        icon: m.icon,
+        bnTitle: m.bnTitle,
+        enTitle: m.enTitle,
+        bnTime: m.bnTime,
+        enTime: m.enTime,
+        bnMenu: m.bnMenu,
+        enMenu: m.enMenu,
+      }));
+      galRows = gDb.map((g, i) => ({
+        id: g.id,
+        key: g.key,
+        cat: g.cat,
+        captionBn: g.captionBn ?? '',
+        captionEn: g.captionEn ?? '',
+        displayOrder: g.displayOrder ?? i,
+      }));
+      faqRows = fDb.map((f) => ({
+        id: f.id,
+        faqId: f.faqId,
+        cat: f.cat,
+        qBn: f.qBn,
+        qEn: f.qEn,
+        aBn: f.aBn,
+        aEn: f.aEn,
+      }));
+    } catch (error) {
+      console.error('Failed to load CMS rows:', error);
+      dbUnavailable = true;
+    }
+  }
+
+  if (staysRows.length === 0) {
+    const seedTypes = await getStayTypes();
+    staysRows = Object.entries(seedTypes).map(([slug, st]) => ({
+      slug,
+      cat: st.cat,
+      badgeBn: st.badge.bn,
+      badgeEn: st.badge.en,
+      icon: st.icon,
+      taglineBn: st.tagline.bn,
+      taglineEn: st.tagline.en,
+      descBn: st.desc.map((d) => d.bn),
+      descEn: st.desc.map((d) => d.en),
+      capBn: st.cap.bn,
+      capEn: st.cap.en,
+      attached: st.attached,
+      washBn: st.wash.bn,
+      washEn: st.wash.en,
+      powerBn: st.power?.bn ?? '',
+      powerEn: st.power?.en ?? '',
+      wifiBn: st.wifi.bn,
+      wifiEn: st.wifi.en,
+      chargeBn: st.charge.bn,
+      chargeEn: st.charge.en,
+      priceAmt: st.price.amt,
+      priceUnitBn: st.price.unit.bn,
+      priceUnitEn: st.price.unit.en,
+      pricePrefix: st.price.prefix,
+    }));
+  }
+  if (posterRows.length === 0) {
+    posterRows = (await getPosters()).map((p) => ({
+      slug: p.slug,
+      bn: p.title.bn,
+      en: p.title.en,
+      hintBn: p.hint.bn,
+      hintEn: p.hint.en,
+    }));
+  }
+  if (expRows.length === 0) {
+    expRows = (await getExperiences()).map((e) => ({
+      photo: e.photo,
+      icon: e.icon,
+      bnTitle: e.title.bn,
+      enTitle: e.title.en,
+      bnText: e.text.bn,
+      enText: e.text.en,
+    }));
+  }
+  if (mealRows.length === 0) {
+    mealRows = (await getMeals()).map((m) => ({
+      icon: m.icon,
+      bnTitle: m.title.bn,
+      enTitle: m.title.en,
+      bnTime: m.time.bn,
+      enTime: m.time.en,
+      bnMenu: m.menu.bn,
+      enMenu: m.menu.en,
+    }));
+  }
+  if (galRows.length === 0) {
+    galRows = (await getGallery()).map((g, i) => ({
+      key: g.key,
+      cat: g.cat,
+      captionBn: g.cap.bn,
+      captionEn: g.cap.en,
+      displayOrder: i,
+    }));
+  }
+  if (faqRows.length === 0) {
+    faqRows = (await getFaqs()).map((f) => ({
+      faqId: f.id,
+      cat: f.cat,
+      qBn: f.q.bn,
+      qEn: f.q.en,
+      aBn: f.a.bn,
+      aEn: f.a.en,
+    }));
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-display font-medium text-gray-900">{t({ bn: 'কন্টেন্ট ম্যানেজমেন্ট', en: 'Content Management' })}</h1>
-        <p className="text-gray-600 mt-1">{t({ bn: 'সাইটের সকল পাবলিক কন্টেন্ট এডিট করুন। পরিবর্তন সেভ করলে সিড JSON আপডেট হবে।', en: 'Edit all public site content. Changes will update the seed JSON on save.' })}</p>
-      </div>
-
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium leading-6 text-gray-900">{t({ bn: 'কন্টেন্ট সেকশনসমূহ', en: 'Content Sections' })}</h3>
-        </div>
-        <div className="divide-y divide-gray-200">
-          {CONTENT_SECTIONS.map((section) => (
-            <div key={section.key} className="px-6 py-5 flex items-center justify-between hover:bg-gray-50 transition-colors">
-              <div className="flex-1">
-                <h4 className="font-medium text-gray-900">{t(section.label)}</h4>
-                <p className="text-sm text-gray-500 mt-0.5">{t(section.desc)}</p>
-              </div>
-              <button
-                className="ml-4 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition-colors"
-              >
-                {t({ bn: 'সংশোধন', en: 'Edit' })}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Re-seed button */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-medium leading-6 text-gray-900">{t({ bn: 'ডেটাবেস রি-সিড করুন', en: 'Re-seed Database' })}</h3>
-            <p className="text-sm text-gray-500 mt-0.5">{t({ bn: 'সিড JSON থেকে ডেটাবেসে সব কন্টেন্ট পুনরায় লোড করুন', en: 'Reload all content from seed JSON into the database' })}</p>
-          </div>
-          <button
-            className="px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors"
-          >
-            {t({ bn: 'ডেটাবেস রি-সিড করুন', en: 'Re-seed Database' })}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ContentManagerClient
+      initialStays={staysRows}
+      initialPosters={posterRows}
+      initialExperiences={expRows}
+      initialMeals={mealRows}
+      initialGallery={galRows}
+      initialFaqs={faqRows}
+      initialSections={{
+        hero: { h1: hero.h1, sub: hero.sub },
+        cta,
+        reachCallout: reach.callout,
+      }}
+      galleryCategories={galCats}
+      faqCategories={faqCats}
+      perms={{
+        stays: hasPermission(role, permissions, 'stays', 'view'),
+        staysManage: hasPermission(role, permissions, 'stays', 'manage'),
+        meals: hasPermission(role, permissions, 'meals', 'view'),
+        mealsManage: hasPermission(role, permissions, 'meals', 'manage'),
+        gallery: hasPermission(role, permissions, 'gallery', 'view'),
+        galleryManage: hasPermission(role, permissions, 'gallery', 'manage'),
+        faqs: hasPermission(role, permissions, 'faqs', 'view'),
+        faqsManage: hasPermission(role, permissions, 'faqs', 'manage'),
+        settings: hasPermission(role, permissions, 'settings', 'view'),
+        settingsManage: hasPermission(role, permissions, 'settings', 'manage'),
+      }}
+      dbUnavailable={dbUnavailable}
+      locale={locale}
+    />
   );
 }

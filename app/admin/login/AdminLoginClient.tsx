@@ -1,57 +1,103 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { signIn } from 'next-auth/react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLang } from '@/lib/bilingual';
 
 function getSafeCallbackUrl(raw: string | null): string {
   if (!raw) return '/admin';
-  // Allow only relative /admin paths to prevent open redirects
-  if (raw.startsWith('/admin') && !raw.startsWith('//')) return raw;
+  if (raw.startsWith('/admin') && !raw.startsWith('//') && !raw.startsWith('/admin/login')) {
+    return raw;
+  }
   return '/admin';
 }
 
-function getAuthErrorMessage(errorCode: string | null, locale: 'bn' | 'en'): string {
-  if (!errorCode) return '';
-  if (errorCode === 'AccessDenied') {
+function getNoticeMessage(notice: string | null, locale: 'bn' | 'en'): string {
+  if (notice === 'reauth') {
     return locale === 'bn'
-      ? 'এই অ্যাকাউন্টটির অ্যাডমিন প্রবেশাধিকার নেই। অনুমোদিত অ্যাকাউন্ট দিয়ে চেষ্টা করুন।'
-      : 'This account does not have admin access. Please sign in with an authorized account.';
+      ? 'আপনার অ্যাকাউন্টের তথ্য আপডেট হয়েছে। অনুগ্রহ করে নতুন তথ্য দিয়ে আবার সাইন-ইন করুন।'
+      : 'Your account credentials were updated. Please sign in again with your new details.';
   }
-  if (errorCode === 'Configuration') {
-    return locale === 'bn'
-      ? 'গুগল সাইন-ইন কনফিগার করা হয়নি। সার্ভার এনভায়রনমেন্ট সেটিংস যাচাই করুন।'
-      : 'Google sign-in is not configured yet. Please check server authentication settings.';
+  if (notice === 'signed_out') {
+    return locale === 'bn' ? 'আপনি সফলভাবে সাইন-আউট হয়েছেন।' : 'You have been signed out.';
   }
-  return locale === 'bn'
-    ? 'সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
-    : 'Sign in could not be completed. Please try again.';
+  return '';
 }
 
-export function AdminLoginClient({ oauthConfigured }: { oauthConfigured: boolean }) {
-  const { lang } = useLang();
+export function AdminLoginClient({ dbConfigured }: { dbConfigured: boolean }) {
+  const { lang, setLang } = useLang();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = getSafeCallbackUrl(searchParams.get('callbackUrl'));
-  const errorParam = searchParams.get('error');
+  const noticeMsg = getNoticeMessage(searchParams.get('notice'), lang);
 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [clientError, setClientError] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const t = (obj: { bn: string; en: string }) => obj[lang];
-  const displayError = clientError || getAuthErrorMessage(errorParam, lang);
 
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    setClientError('');
-    try {
-      await signIn('google', { callbackUrl });
-    } catch {
-      setClientError(
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setErrorMsg(
         t({
-          bn: 'সাইন-ইন শুরু করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।',
-          en: 'Could not start sign-in. Please try again.',
+          bn: 'ইমেইল এবং পাসওয়ার্ড উভয়ই লিখুন।',
+          en: 'Please enter both email and password.',
+        })
+      );
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await signIn('credentials', {
+        email: cleanEmail,
+        password,
+        redirect: false,
+      });
+
+      if (!result || result.error) {
+        if (result?.code === 'db_unavailable') {
+          setErrorMsg(
+            t({
+              bn: 'ডাটাবেস এখন সংযুক্ত নয়। MySQL (DATABASE_URL) চালু করে আবার চেষ্টা করুন।',
+              en: 'Database is currently unavailable. Please configure MySQL (DATABASE_URL) and try again.',
+            })
+          );
+        } else if (result?.code === 'rate_limited') {
+          setErrorMsg(
+            t({
+              bn: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।',
+              en: 'Too many failed attempts. Please wait a few minutes and try again.',
+            })
+          );
+        } else {
+          setErrorMsg(
+            t({
+              bn: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়, অথবা অ্যাকাউন্টটি নিষ্ক্রিয়।',
+              en: 'Invalid email or password, or your account is inactive.',
+            })
+          );
+        }
+        setIsLoading(false);
+        return;
+      }
+
+      router.push(callbackUrl);
+      router.refresh();
+    } catch {
+      setErrorMsg(
+        t({
+          bn: 'লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।',
+          en: 'Could not complete sign-in. Please try again.',
         })
       );
       setIsLoading(false);
@@ -59,83 +105,149 @@ export function AdminLoginClient({ oauthConfigured }: { oauthConfigured: boolean
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-          <div className="text-center mb-8">
-            <img
-              src="/img/logo.png"
-              alt=""
-              width={64}
-              height={64}
-              className="w-16 h-16 mx-auto rounded-full object-cover mb-4"
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">
+        <div className="flex justify-end mb-4">
+          <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setLang('bn')}
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap ${
+                lang === 'bn' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              বাংলা
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap ${
+                lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+
+        <div className="text-center mb-7">
+          <img
+            src="/img/logo.png"
+            alt="Kaptai Eco Valley"
+            width={56}
+            height={56}
+            referrerPolicy="no-referrer"
+            className="w-14 h-14 mx-auto rounded-full object-cover mb-3"
+          />
+          <h1 className="font-display text-2xl font-medium text-slate-900 tracking-tight">
+            {t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' })}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1 mb-0">
+            {t({ bn: 'অ্যাডমিন প্যানেল সাইন-ইন', en: 'Admin Panel Sign In' })}
+          </p>
+        </div>
+
+        {!dbConfigured && (
+          <div
+            className="mb-5 p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs leading-relaxed"
+            role="status"
+          >
+            {t({
+              bn: 'MySQL ডাটাবেস এখনো সংযুক্ত নয়। লগইন সক্রিয় করতে DATABASE_URL, SUPER_ADMIN_EMAIL এবং SUPER_ADMIN_PASSWORD সেট করে সিড স্ক্রিপ্ট চালান।',
+              en: 'MySQL database is not connected yet. Set DATABASE_URL, SUPER_ADMIN_EMAIL, and SUPER_ADMIN_PASSWORD and run the seed script to enable sign-in.',
+            })}
+          </div>
+        )}
+
+        {noticeMsg && !errorMsg && (
+          <div
+            className="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 text-sm"
+            role="status"
+          >
+            {noticeMsg}
+          </div>
+        )}
+
+        {errorMsg && (
+          <div
+            className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
+            role="alert"
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div>
+            <label htmlFor="admin-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+              {t({ bn: 'ইমেইল ঠিকানা', en: 'Email address' })}
+            </label>
+            <input
+              id="admin-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@kaptaiecovalley.com"
+              className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
             />
-            <h1 className="font-display text-2xl font-medium text-gray-900">
-              {t({ bn: 'কাপ্তাই ইকো ভ্যালি', en: 'Kaptai Eco Valley' })}
-            </h1>
-            <p className="text-sm text-gray-500 mt-1 mb-0">
-              {t({ bn: 'অ্যাডমিন প্যানেল', en: 'Admin Panel' })}
-            </p>
           </div>
 
-          {!oauthConfigured && (
-            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-sm" role="status">
-              {t({
-                bn: 'গুগল OAuth ক্রেডেনশিয়াল (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET) এখনো কনফিগার করা হয়নি। সেটআপ সম্পন্ন হলে সাইন-ইন সক্রিয় হবে।',
-                en: 'Google OAuth credentials (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET) are not configured yet. Sign-in will work once environment variables are set.',
-              })}
+          <div>
+            <label htmlFor="admin-password" className="block text-sm font-medium text-slate-700 mb-1.5">
+              {t({ bn: 'পাসওয়ার্ড', en: 'Password' })}
+            </label>
+            <div className="relative">
+              <input
+                id="admin-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t({ bn: 'আপনার পাসওয়ার্ড লিখুন', en: 'Enter your password' })}
+                className="w-full px-3.5 py-2.5 pr-16 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded"
+                aria-label={
+                  showPassword
+                    ? t({ bn: 'পাসওয়ার্ড লুকান', en: 'Hide password' })
+                    : t({ bn: 'পাসওয়ার্ড দেখুন', en: 'Show password' })
+                }
+              >
+                {showPassword ? t({ bn: 'লুকান', en: 'Hide' }) : t({ bn: 'দেখুন', en: 'Show' })}
+              </button>
             </div>
-          )}
-
-          {displayError && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" role="alert">
-              {displayError}
-            </div>
-          )}
+          </div>
 
           <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isLoading || !oauthConfigured}
-            className="w-full py-3 px-4 bg-[var(--ink)] text-white font-medium rounded-lg hover:bg-[var(--ink-2)] focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3"
+            type="submit"
+            disabled={isLoading || !dbConfigured}
+            className="w-full py-2.5 px-4 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M21.35 11.1H12v2.9h5.35c-.23 1.5-.92 2.77-1.97 3.62v3h3.18c1.86-1.71 2.94-4.24 2.94-7.24 0-.77-.07-1.52-.15-2.28z"
-              />
-              <path
-                fill="currentColor"
-                d="M12 22c2.7 0 4.96-.9 6.61-2.43l-3.18-3c-.9.6-2.05.96-3.43.96-2.63 0-4.86-1.78-5.65-4.17H3.07v3.08A9.99 9.99 0 0012 22z"
-              />
-              <path
-                fill="currentColor"
-                d="M6.35 13.36A5.99 5.99 0 016.03 12c0-.47.08-.93.32-1.36V7.56H3.07A9.99 9.99 0 002 12c0 1.61.39 3.13 1.07 4.44l3.28-3.08z"
-              />
-              <path
-                fill="currentColor"
-                d="M12 6.47c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 3.48 14.7 2.5 12 2.5A9.99 9.99 0 003.07 7.56l3.28 3.08c.79-2.39 3.02-4.17 5.65-4.17z"
-              />
-            </svg>
-            <span>
-              {isLoading
-                ? t({ bn: 'রিডাইরেক্ট হচ্ছে...', en: 'Redirecting...' })
-                : t({ bn: 'গুগল দিয়ে সাইন-ইন', en: 'Sign in with Google' })}
-            </span>
+            {isLoading
+              ? t({ bn: 'সাইন-ইন হচ্ছে...', en: 'Signing in...' })
+              : t({ bn: 'সাইন-ইন করুন', en: 'Sign in' })}
           </button>
+        </form>
 
-          <p className="mt-4 text-center text-xs text-gray-500">
-            {t({
-              bn: 'শুধুমাত্র অনুমোদিত অ্যাডমিন অ্যাকাউন্ট প্রবেশ করতে পারবে।',
-              en: 'Access is restricted to authorized administrator accounts.',
-            })}
-          </p>
+        <p className="mt-5 text-center text-xs text-slate-500 leading-relaxed text-balance">
+          {t({
+            bn: 'পাসওয়ার্ড ভুলে গেলে সুপার অ্যাডমিনের সাথে যোগাযোগ করুন।',
+            en: 'Forgot your password? Ask a Super Admin to reset it.',
+          })}
+        </p>
 
-          <div className="mt-6 pt-5 border-t border-gray-100 text-center">
-            <Link href="/" className="text-sm font-medium text-emerald-700 hover:underline">
-              {t({ bn: 'হোম পেজে ফিরে যান', en: 'Back to resort site' })}
-            </Link>
-          </div>
+        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+          <Link href="/" className="text-sm font-medium text-emerald-700 hover:underline">
+            {t({ bn: 'পাবলিক সাইটে ফিরে যান', en: 'Back to resort site' })}
+          </Link>
         </div>
       </div>
     </div>

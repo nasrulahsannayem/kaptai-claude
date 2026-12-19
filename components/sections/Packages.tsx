@@ -2,21 +2,28 @@
 
 import { useRef, useState } from 'react';
 import { type Locale } from '@/lib/bilingual';
-import { PACKAGE_HEAD, POSTERS } from '@/lib/content';
+import { PACKAGE_HEAD as PACKAGE_HEAD_SEED, POSTERS as POSTERS_SEED } from '@/lib/content';
+import type { PosterItem } from '@/lib/db-content';
 import { Reveal } from '@/components/ui/Reveal';
 import { Lightbox } from '@/components/ui/Lightbox';
 
 interface PackagesSectionProps {
   locale: Locale;
+  posters?: PosterItem[];
+  head?: typeof PACKAGE_HEAD_SEED;
 }
 
-export function PackagesSection({ locale }: PackagesSectionProps) {
+export function PackagesSection({
+  locale,
+  posters = POSTERS_SEED,
+  head = PACKAGE_HEAD_SEED,
+}: PackagesSectionProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
   const railRef = useRef<HTMLDivElement>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  const posterImages = POSTERS.map((poster) => ({
+  const posterImages = posters.map((poster) => ({
     src: `/img/packages/${poster.slug}.jpg`,
     alt: t(poster.title),
     caption: poster.title,
@@ -34,16 +41,16 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
         <Reveal>
           <div className="section-head center">
             <p className="eyebrow">
-              <span className="bn" lang="bn">{PACKAGE_HEAD.eyebrow.bn}</span>
-              <span className="en" lang="en">{PACKAGE_HEAD.eyebrow.en}</span>
+              <span className="bn" lang="bn">{head.eyebrow.bn}</span>
+              <span className="en" lang="en">{head.eyebrow.en}</span>
             </p>
             <h2 id="packages-heading" className="title font-display">
-              <span className="bn" lang="bn">{PACKAGE_HEAD.title.bn}</span>
-              <span className="en" lang="en">{PACKAGE_HEAD.title.en}</span>
+              <span className="bn" lang="bn">{head.title.bn}</span>
+              <span className="en" lang="en">{head.title.en}</span>
             </h2>
             <p className="lead">
-              <span className="bn" lang="bn">{PACKAGE_HEAD.lead.bn}</span>
-              <span className="en" lang="en">{PACKAGE_HEAD.lead.en}</span>
+              <span className="bn" lang="bn">{head.lead.bn}</span>
+              <span className="en" lang="en">{head.lead.en}</span>
             </p>
           </div>
         </Reveal>
@@ -56,7 +63,7 @@ export function PackagesSection({ locale }: PackagesSectionProps) {
               role="list"
               aria-label={t({ bn: 'প্যাকেজ কার্ড', en: 'Package cards' })}
             >
-              {POSTERS.map((poster, i) => (
+              {posters.map((poster, i) => (
                 <button
                   key={poster.slug}
                   type="button"

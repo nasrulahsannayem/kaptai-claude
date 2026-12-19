@@ -67,13 +67,6 @@ const seedData = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'seed_data.json'), 'utf-8'),
 ) as SeedData;
 
-// The only three emails allowed into the admin panel (strict whitelist).
-const ADMIN_EMAILS = [
-  'nasrulpust@gmail.com',
-  'kaptaiecovalley@gmail.com',
-  'mushfiqurrahman2929@gmail.com',
-];
-
 const url = new URL(process.env.DATABASE_URL!);
 const pool = mysql.createPool({
   host: url.hostname,
@@ -234,16 +227,66 @@ async function seed() {
     });
   }
 
-  // --- Admin whitelist (recreate so email renames are picked up on re-seed) ---
-  await db.delete(schema.adminUsers);
-  await db.insert(schema.adminUsers)
-    .values(ADMIN_EMAILS.map((email) => ({ email })));
+  // --- Initial Super Admin bootstrap (env-driven, preserves existing accounts) ---
+  const superEmailRaw = process.env.SUPER_ADMIN_EMAIL?.trim();
+  const superPasswordRaw = process.env.SUPER_ADMIN_PASSWORD;
+  const superName = process.env.SUPER_ADMIN_NAME?.trim() || 'Super Admin';
+  let seededSuperAdmin = false;
+
+  if (superEmailRaw && superPasswordRaw) {
+    const email = superEmailRaw.toLowerCase();
+    const { hashPassword, validatePasswordStrength } = await import('../lib/password');
+    const { getPresetPermissions } = await import('../lib/rbac');
+
+    const strength = validatePasswordStrength(superPasswordRaw);
+    if (!strength.ok) {
+      throw new Error(`SUPER_ADMIN_PASSWORD rejected: ${strength.error}`);
+    }
+
+    const passwordHash = await hashPassword(superPasswordRaw);
+    const permissions = getPresetPermissions('super_admin');
+    const existing = await db
+      .select()
+      .from(schema.adminUsers)
+      .where(eq(schema.adminUsers.email, email))
+      .limit(1);
+
+    if (existing.length === 0) {
+      await db.insert(schema.adminUsers).values({
+        name: superName,
+        email,
+        passwordHash,
+        role: 'super_admin',
+        permissions,
+        isActive: true,
+        tokenVersion: 1,
+        mustChangePassword: false,
+      });
+      seededSuperAdmin = true;
+    } else {
+      await db
+        .update(schema.adminUsers)
+        .set({
+          name: superName,
+          role: 'super_admin',
+          permissions,
+          isActive: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.adminUsers.id, existing[0].id));
+      seededSuperAdmin = true;
+    }
+  } else {
+    console.warn(
+      'Skipping Super Admin bootstrap: set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in .env to create the initial Super Admin.',
+    );
+  }
 
   console.log(
     `Seeding complete! stays=${seedData.stays.length} units=${seedData.units.length} ` +
       `posters=${seedData.posters.length} meals=${seedData.meals.length} ` +
       `experiences=${seedData.experiences.length} gallery=${seedData.gallery.length} ` +
-      `faqs=${seedData.faqs.length} admins=${ADMIN_EMAILS.length}`,
+      `faqs=${seedData.faqs.length} superAdminSeeded=${seededSuperAdmin}`,
   );
   process.exit(0);
 }

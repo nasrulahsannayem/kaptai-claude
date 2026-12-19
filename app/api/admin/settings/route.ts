@@ -1,17 +1,41 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { settings } from '@/db/schema';
-import { requireAdmin } from '@/lib/api-guard';
-import { upsertSettingsPayload } from '@/lib/settings';
+import { logAdminAudit, requireAuthenticatedAdmin } from '@/lib/api-guard';
+import { ALLOWED_SETTING_KEYS, sanitizeSiteSettings } from '@/lib/settings';
 import { isDatabaseConfigured, isDbUnavailableError } from '@/lib/db-error';
+import { hasPermission } from '@/lib/rbac';
 
 export async function POST(request: Request) {
-  const guard = await requireAdmin();
-  if (guard) return guard;
+  const authResult = await requireAuthenticatedAdmin();
+  if (authResult.response) return authResult.response;
+  if (!hasPermission(authResult.admin.role, authResult.admin.permissions, 'settings', 'manage')) {
+    return NextResponse.json(
+      { success: false, code: 'FORBIDDEN', error: 'Forbidden: insufficient permissions' },
+      { status: 403 }
+    );
+  }
 
   try {
     const body = await request.json();
-    const { key, value } = upsertSettingsPayload(body);
+    const rawKey = typeof body?.key === 'string' ? body.key.trim() : '';
+    const key = ALLOWED_SETTING_KEYS.has(rawKey) ? rawKey : '';
+
+    if (!key) {
+      return NextResponse.json({ success: false, error: 'Invalid settings key' }, { status: 400 });
+    }
+
+    let valueToStore: unknown = body.value;
+    if (key === 'site') {
+      const sanitized = sanitizeSiteSettings(body.value);
+      if (!sanitized.ok) {
+        return NextResponse.json({ success: false, error: sanitized.error }, { status: 400 });
+      }
+      valueToStore = sanitized.value;
+    } else if (valueToStore === undefined || valueToStore === null || typeof valueToStore !== 'object') {
+      return NextResponse.json({ success: false, error: 'Invalid settings value' }, { status: 400 });
+    }
 
     if (!isDatabaseConfigured()) {
       return NextResponse.json(
@@ -20,11 +44,19 @@ export async function POST(request: Request) {
       );
     }
 
-    await db.insert(settings)
-      .values({ key, value })
+    await db
+      .insert(settings)
+      .values({ key, value: valueToStore })
       .onDuplicateKeyUpdate({
-        set: { value, updatedAt: new Date() }
+        set: { value: valueToStore, updatedAt: new Date() },
       });
+
+    revalidatePath('/');
+    await logAdminAudit({
+      actorUserId: authResult.admin.id,
+      action: 'settings_updated',
+      summary: `Updated settings key "${key}"`,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

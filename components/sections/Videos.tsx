@@ -1,11 +1,14 @@
 'use client';
 
 import { type Locale } from '@/lib/bilingual';
+import { SITE as SITE_SEED } from '@/lib/content';
+import type { SiteConfig } from '@/lib/db-content';
 import { VideoRail } from '@/components/ui/VideoCard';
 import { Reveal } from '@/components/ui/Reveal';
 
 interface VideosSectionProps {
   locale: Locale;
+  site?: SiteConfig;
 }
 
 // Use existing verified resort photography as video/reel preview posters
@@ -23,8 +26,8 @@ const REELS = [
   { poster: '/img/gallery/journey/07-route-launch.jpg', title: { bn: 'কাট্টলী লঞ্চ যাত্রা', en: 'Launch ride to Kattoli' }, isReel: true },
 ];
 
-export function VideosSection({ locale }: VideosSectionProps) {
-  const t = (obj: { bn: string; en: string }) => obj[locale];
+export function VideosSection({ locale, site = SITE_SEED }: VideosSectionProps) {
+  const fbUrl = site.facebook || SITE_SEED.facebook;
 
   return (
     <section id="videos" className="section section--dark" aria-labelledby="videos-heading">
@@ -50,7 +53,7 @@ export function VideosSection({ locale }: VideosSectionProps) {
         </Reveal>
 
         <Reveal delay={300}>
-          <VideoRail videos={VIDEOS} locale={locale} />
+          <VideoRail videos={VIDEOS} locale={locale} fallbackUrl={fbUrl} />
         </Reveal>
 
         <Reveal delay={400}>
@@ -61,13 +64,13 @@ export function VideosSection({ locale }: VideosSectionProps) {
         </Reveal>
 
         <Reveal delay={500}>
-          <VideoRail videos={REELS} locale={locale} isReel />
+          <VideoRail videos={REELS} locale={locale} isReel fallbackUrl={fbUrl} />
         </Reveal>
 
         <Reveal delay={600}>
           <div className="yt-follow">
             <a
-              href="https://www.facebook.com/profile.php?id=61577294574474"
+              href={fbUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-ghost"

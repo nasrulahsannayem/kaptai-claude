@@ -1,6 +1,6 @@
 'use client';
 
-import { bi, type Locale } from '@/lib/bilingual';
+import type { Locale } from '@/lib/bilingual';
 
 interface VideoCardProps {
   video: {
@@ -11,9 +11,10 @@ interface VideoCardProps {
     comingSoon?: boolean;
   };
   locale: Locale;
+  fallbackUrl?: string;
 }
 
-export function VideoCard({ video, locale }: VideoCardProps) {
+export function VideoCard({ video, locale, fallbackUrl }: VideoCardProps) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
   if (video.comingSoon) {
@@ -28,8 +29,18 @@ export function VideoCard({ video, locale }: VideoCardProps) {
     );
   }
 
+  const href = video.url || fallbackUrl || '#videos';
+  const isExternal = href.startsWith('http');
+
   return (
-    <article className={video.isReel ? 'reel' : 'vid'} aria-label={t(video.title)}>
+    <a
+      href={href}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+      className={video.isReel ? 'reel' : 'vid'}
+      role="listitem"
+      aria-label={t(video.title)}
+    >
       <img
         src={video.poster}
         alt=""
@@ -44,17 +55,27 @@ export function VideoCard({ video, locale }: VideoCardProps) {
         <span className="bn" lang="bn">{video.title.bn}</span>
         <span className="en" lang="en">{video.title.en}</span>
       </div>
-    </article>
+    </a>
   );
 }
 
-export function VideoRail({ videos, locale, isReel = false }: { videos: VideoCardProps['video'][]; locale: Locale; isReel?: boolean }) {
+export function VideoRail({
+  videos,
+  locale,
+  isReel = false,
+  fallbackUrl,
+}: {
+  videos: VideoCardProps['video'][];
+  locale: Locale;
+  isReel?: boolean;
+  fallbackUrl?: string;
+}) {
   const t = (obj: { bn: string; en: string }) => obj[locale];
 
   return (
     <div className={isReel ? 'reel-rail' : 'vid-grid'} role="list" aria-label={t({ bn: 'ভিডিও', en: 'Videos' })}>
       {videos.map((video, index) => (
-        <VideoCard key={index} video={video} locale={locale} />
+        <VideoCard key={`${video.poster}-${index}`} video={video} locale={locale} fallbackUrl={fallbackUrl} />
       ))}
     </div>
   );

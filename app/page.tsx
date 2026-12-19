@@ -16,15 +16,22 @@ import { FAQSection } from '@/components/sections/FAQ';
 import { TeamSection } from '@/components/sections/Team';
 import { DocumentsSection } from '@/components/sections/Documents';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
   const locale = await getLocale();
   const content = await getPageContent();
 
   return (
     <>
-      <Navbar />
+      <Navbar site={content.SITE} />
       <main id="main-content">
-        <Hero locale={locale} />
+        <Hero
+          locale={locale}
+          hero={content.HERO}
+          slides={content.HERO_SLIDES}
+          site={content.SITE}
+        />
         <StaysSection
           types={content.TYPES}
           units={content.UNITS}
@@ -32,23 +39,55 @@ export default async function HomePage() {
           head={content.STAY_HEAD}
           locale={locale}
         />
-        <PackagesSection locale={locale} />
-        <ExperienceSection locale={locale} />
-        <MealsSection locale={locale} />
-        <GallerySection locale={locale} />
-        <VideosSection locale={locale} />
-        <GettingHereSection locale={locale} />
-        <BookingSection locale={locale} />
+        <PackagesSection
+          locale={locale}
+          posters={content.POSTERS}
+          head={content.PACKAGE_HEAD}
+        />
+        <ExperienceSection
+          locale={locale}
+          experiences={content.EXPERIENCE}
+          ecoStrip={content.ECO_STRIP}
+          head={content.EXP_HEAD}
+        />
+        <MealsSection
+          locale={locale}
+          meals={content.MEALS}
+          head={content.FOOD_SUB}
+        />
+        <GallerySection
+          locale={locale}
+          items={content.GALLERY}
+          categories={content.GAL_CATS as [string, Bi][]}
+          head={content.GALLERY_HEAD}
+        />
+        <VideosSection locale={locale} site={content.SITE} />
+        <GettingHereSection
+          locale={locale}
+          reach={content.REACH}
+          site={content.SITE}
+        />
+        <BookingSection
+          locale={locale}
+          booking={content.BOOKING}
+          site={content.SITE}
+          stays={content.TYPES}
+        />
         <FAQSection
           faqs={content.FAQ}
           categories={content.FAQ_CATS as [string, Bi][]}
           head={content.FAQ_HEAD}
           locale={locale}
         />
-        <TeamSection teamMembers={content.TEAM_MEMBERS} head={(content as Record<string, unknown>).TEAM_HEAD} locale={locale} />
+        <TeamSection
+          teamMembers={content.TEAM_MEMBERS}
+          head={content.TEAM_HEAD}
+          site={content.SITE}
+          locale={locale}
+        />
         <DocumentsSection locale={locale} />
       </main>
-      <Footer />
+      <Footer site={content.SITE} cta={content.CTA} />
     </>
   );
 }

@@ -18,6 +18,12 @@ export function StayCard({ slug, type, units = [], locale }: StayCardProps) {
   // Match units by unique stay slug (e.g. "twin", "premium", "cottage")
   const typeUnits = units.filter((u) => u.type === slug);
   const firstUnit = typeUnits[0];
+  const rawPhoto = firstUnit?.photos[0];
+  const thumbSrc = rawPhoto
+    ? rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://') || rawPhoto.startsWith('/')
+      ? rawPhoto
+      : `/img/stays/${firstUnit.slug}/01-${rawPhoto}.jpg`
+    : null;
 
   return (
     <article className="stay-card reveal in">
@@ -28,9 +34,9 @@ export function StayCard({ slug, type, units = [], locale }: StayCardProps) {
       >
         {/* Photo */}
         <div className="ph" aria-hidden="true">
-          {firstUnit?.photos[0] && (
+          {thumbSrc && (
             <img
-              src={`/img/stays/${firstUnit.slug}/01-${firstUnit.photos[0]}.jpg`}
+              src={thumbSrc}
               alt=""
               loading="lazy"
               width="400"

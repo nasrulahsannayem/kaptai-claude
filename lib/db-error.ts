@@ -6,7 +6,13 @@ export function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) return false;
   if (url.includes('dummy:dummy@127.0.0.1')) return false;
-  return true;
+  if (url.includes('ep-xxxx') || url.includes('aws-region.neon.tech')) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'mysql:' || parsed.protocol === 'mysql2:';
+  } catch {
+    return false;
+  }
 }
 
 export function isDbUnavailableError(error: unknown): boolean {

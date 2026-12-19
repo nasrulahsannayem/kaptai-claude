@@ -1,125 +1,123 @@
 # Kaptai Eco Valley
 
-Official web application for **Kaptai Eco Valley**, a lakeside eco-resort in Kaptai, Bangladesh. Features a bilingual (English / Bangla) public showcase, online booking requests, and an authenticated admin dashboard for managing stays, bookings, content, team members, and site settings.
+Official full-stack web application for **Kaptai Eco Valley**, a 100% solar-powered lakeside eco-resort in Langadu, Rangamati, Bangladesh. Features a bilingual (Bangla / English) public showcase, live-estimate online booking requests, and an email/password + role-based (RBAC) admin CMS backed by MySQL/MariaDB.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** [Next.js 15](https://nextjs.org/) (App Router) with React 19 & TypeScript
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) & Lucide Icons (`lucide-react`)
-- **Database & ORM:** MySQL (`mysql2`) with [Drizzle ORM](https://orm.drizzle.team/) (`drizzle-kit` for migrations & schema push)
-- **Authentication:** [NextAuth v5](https://authjs.dev/) (`next-auth@5.0.0-beta.25`) with JWT sessions & middleware route protection
-- **Media Uploads:** [Cloudinary](https://cloudinary.com/)
-- **Validation:** [Zod](https://zod.dev/)
-- **Testing:** [Vitest](https://vitest.dev/) (unit/integration) & [Playwright](https://playwright.dev/) + `@axe-core/playwright` (E2E & accessibility)
+- **Framework:** [Next.js 15](https://nextjs.org/) (App Router, `force-dynamic` public + admin SSR) with React 19 & TypeScript
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) + Custom Design System (`app/styles/site.css`) + Lucide Icons
+- **Database & ORM:** MySQL / MariaDB (`mysql2`) with [Drizzle ORM](https://orm.drizzle.team/)
+- **Authentication & RBAC:** [NextAuth v5](https://authjs.dev/) (`next-auth@5.0.0-beta.25`) Credentials provider (`scrypt` salted password hashing, session token versioning, login rate-limiting) + preset roles (`super_admin`, `manager`, `editor`, `viewer`) & granular module permissions
+- **Media Uploads:** [Cloudinary](https://cloudinary.com/) (optional; external URLs also supported)
+- **Validation:** [Zod](https://zod.dev/) + HTML Sanitization (`lib/safe-html.ts`)
+- **Testing:** `node:test`, [Vitest](https://vitest.dev/), & [Playwright](https://playwright.dev/)
 
 ---
 
 ## Features
 
-### Public Site (`/`)
-- **Bilingual Support (EN / BN):** Language toggle persisted across sections (`lib/bilingual.tsx`, `lib/bilingual.server.ts`).
-- **Landing Sections (`components/sections/`):**
-  - `Hero` & `EcoStrip`
-  - `Stays` & dedicated stay detail pages (`/stays/[slug]`)
-  - `Packages` (package posters)
-  - `Experience` (activities)
-  - `Meals` (dining options)
-  - `Gallery` & `Videos` (with `Lightbox` viewer)
-  - `GettingHere` (route cards)
-  - `Team` & `Documents` (licenses/documents)
-  - `FAQ` (accordion)
-  - `Booking` (online booking request form submitting to `/api/bookings`)
-- **Fallback Content:** When `DATABASE_URL` is not configured, public pages gracefully fall back to `scripts/seed_data.json`.
+### Public Site (`/` & `/stays/[slug]`)
+- **Bilingual Support (`bn` / `en`):** Instant Bangla/English language switch persisted in cookie and `localStorage` (`lib/bilingual.tsx`, `lib/bilingual.server.ts`).
+- **Dynamic CMS Sections (`app/page.tsx` & `app/stays/[slug]/page.tsx`):** Hero & slides, Stays & Stay Units, Package Posters, Experiences & Eco Strip, Meals, Gallery, Videos, Getting Here, Live-Estimate Booking Request Form (`POST /api/bookings` + WhatsApp URL builder), FAQ Accordion, Team, Documents, and Footer CTA/Contacts — all reading live from MySQL with automatic seed fallback (`lib/content.ts`, `scripts/seed_data.json`).
+- **Health Check (`GET /api/health`):** Reports server and MySQL connectivity status (`{ ok, dbConfigured, dbReachable, timestamp }`).
 
 ### Admin Dashboard (`/admin`)
-Protected by NextAuth v5 (`middleware.ts`, `auth.config.ts`, `auth.ts`) with an admin email whitelist:
-- **Overview (`/admin`):** Dashboard summary.
-- **Bookings (`/admin/bookings`):** View and manage guest booking requests and statuses (`/api/admin/bookings`).
-- **Content (`/admin/content`):** Manage stays, meals, gallery items, and FAQs (`/api/admin/stays`, `/api/admin/meals`, `/api/admin/gallery`, `/api/admin/faqs`, `/api/admin/reseed`).
-- **Team (`/admin/team`):** Manage team members (`/api/admin/team`).
-- **Settings (`/admin/settings`):** Configure site-wide settings (`/api/admin/settings`).
-- **Media Upload (`/api/upload`):** Cloudinary-backed image uploads.
+Protected by NextAuth v5 Credentials (`middleware.ts`, `auth.config.ts`, `auth.ts`) and granular RBAC (`lib/rbac.ts`, `lib/api-guard.ts`):
+- **Login (`/admin/login`):** Email + password sign-in with brute-force rate limiting (`lib/login-rate-limit.ts`).
+- **Overview (`/admin`):** Live booking/content metrics and role-aware module shortcuts.
+- **Bookings (`/admin/bookings`):** Search/filter guest bookings, update status, record payment/discount/TRX ID/NID/address, and delete entries (`/api/admin/bookings`).
+- **Content CMS (`/admin/content`):** Manage stays, stay units, package posters, experiences, meals, gallery items, FAQs, Hero/CTA sections, and database re-seeding (`/api/admin/*`).
+- **Team (`/admin/team`):** Add, edit, reorder, and delete team members with optional Cloudinary upload (`/api/admin/team`, `/api/upload`).
+- **Users & RBAC (`/admin/users`):** Super Admin user management — create/edit/deactivate/delete admin accounts, assign roles/custom module permissions, and reset passwords (`/api/admin/users/**`).
+- **Account (`/admin/account`):** Self-service profile name, email, and password update (`/api/admin/account`).
+- **Settings (`/admin/settings`):** Configure site name, phone, WhatsApp, email, address, domain, Google Maps link, and social channels (`/api/admin/settings`).
 
 ---
 
-## Database Schema (`db/schema.ts`)
+## Database Schema & Live `ecovalley` Migration
 
-MySQL tables managed via Drizzle ORM:
-- `settings` — Site configuration key/value pairs
-- `stays` & `stay_units` — Accommodation types and individual units
-- `posters` — Package posters
-- `meals` — Meal plans and dining items
-- `gallery` — Categorized resort photos
-- `faqs` — Bilingual frequently asked questions
-- `team_members` — Management & team profiles
-- `experiences` — Resort activities
-- `bookings` — Guest booking requests
-- `admin_users` — Admin user accounts
+MySQL / MariaDB tables defined in `db/schema.ts`:
+- `bookings`, `stays`, `stay_units`, `posters`, `meals`, `gallery`, `faqs`, `team_members`, `experiences`, `settings`
+- `admin_users`, `admin_audit_logs`
+
+For an existing phpMyAdmin `ecovalley` database (preserving all existing bookings and legacy columns), import the idempotent migration script before running `npm run db:seed`:
+```bash
+# Via phpMyAdmin Import tab or CLI:
+mysql -u <user> -p ecovalley < scripts/migrations/align_ecovalley.sql
+```
 
 ---
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and configure the following variables:
+Copy `.env.example` to `.env` and configure:
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | MySQL connection string (required for `db:migrate`, `db:push`, `db:seed`, and live DB persistence) |
-| `AUTH_SECRET` | Secret used to sign NextAuth JWT sessions (e.g. `openssl rand -base64 32`) |
-| `AUTH_GOOGLE_ID` | Google OAuth Client ID (if using Google OAuth) |
-| `AUTH_GOOGLE_SECRET` | Google OAuth Client Secret (if using Google OAuth) |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for admin image uploads |
-| `CLOUDINARY_API_KEY` | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `DATABASE_URL` | MySQL/MariaDB connection string (e.g. `mysql://user:pass@127.0.0.1:3306/ecovalley`) |
+| `AUTH_SECRET` | Random secret signing NextAuth JWT sessions (`openssl rand -base64 32`) |
+| `AUTH_URL` | Public origin URL in production (e.g. `https://kaptaiecovalley.com`) |
+| `AUTH_TRUST_HOST` | Set to `true` behind Nginx / Cloudflare reverse proxies |
+| `SUPER_ADMIN_EMAIL` | Initial Super Admin login email (created/updated by `npm run db:seed`) |
+| `SUPER_ADMIN_PASSWORD` | Initial Super Admin password (min 8 chars, used by `npm run db:seed`) |
+| `SUPER_ADMIN_NAME` | Initial Super Admin display name (optional) |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for image uploads (optional) |
+| `CLOUDINARY_API_KEY` | Cloudinary API key (optional) |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret (optional) |
 
 ---
 
 ## Available Scripts
 
 ```bash
-# Development
+# Development & Production
 npm run dev          # Start Next.js development server
 npm run build        # Build production bundle
-npm run start        # Start production server
+npm run start        # Start production server (next start)
 
 # Code Quality & Testing
 npm run lint         # Run ESLint (next lint)
 npm run typecheck    # Run TypeScript type checking (tsc --noEmit)
 npm run test         # Run Vitest unit/integration tests
-npm run test:watch   # Run Vitest in watch mode
 
 # Database (Drizzle ORM)
 npm run db:generate  # Generate Drizzle SQL migrations
 npm run db:migrate   # Run Drizzle migrations
-npm run db:push      # Push schema directly to the database
-npm run db:seed      # Seed database via tsx scripts/seed.ts
+npm run db:push      # Push schema directly to MySQL
+npm run db:seed      # Seed content + initial Super Admin (tsx scripts/seed.ts)
 ```
 
 ---
 
-## Project Structure
+## Production VPS Deployment (Port 3009 + PM2 + Nginx / aaPanel)
 
-```text
-├── app/
-│   ├── admin/           # Admin dashboard pages (bookings, content, settings, team, login)
-│   ├── api/             # Route handlers (auth, bookings, config, team, upload, admin/*)
-│   ├── stays/[slug]/    # Dynamic stay detail pages
-│   ├── layout.tsx       # Root layout
-│   └── page.tsx         # Public home page
-├── components/
-│   ├── admin/           # Admin UI components
-│   ├── sections/        # Public landing page sections
-│   └── ui/              # Reusable UI components (Navbar, Footer, Cards, Forms, Lightbox)
-├── db/
-│   ├── index.ts         # Drizzle + MySQL connection
-│   └── schema.ts        # MySQL table definitions
-├── lib/                 # Helpers (admin auth, bilingual utils, booking logic, settings)
-├── scripts/             # Database seeding scripts
-├── tests/               # Vitest & Playwright tests
-├── auth.ts              # NextAuth configuration
-├── auth.config.ts       # Edge-safe NextAuth config for middleware
-├── drizzle.config.ts    # Drizzle Kit configuration
-└── middleware.ts        # Route protection for /admin
-```
+1. **Import Database Migration (phpMyAdmin / MySQL):**
+   - Import `scripts/migrations/align_ecovalley.sql` into the `ecovalley` database (safe & idempotent — keeps all existing bookings).
+2. **Configure `.env` in `/www/wwwroot/kaptaiecovalley.com`:**
+   - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL=https://kaptaiecovalley.com`, `AUTH_TRUST_HOST=true`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and `SUPER_ADMIN_NAME`.
+3. **Install, Seed & Build:**
+   ```bash
+   cd /www/wwwroot/kaptaiecovalley.com
+   npm install
+   npm run db:seed
+   npm run build
+   ```
+4. **Start/Restart PM2 on Port `3009`:**
+   ```bash
+   pm2 flush kaptai 2>/dev/null || true
+   pm2 delete kaptai 2>/dev/null || true
+   pm2 start ecosystem.config.cjs
+   # Or directly via npm:
+   # pm2 start npm --name "kaptai" -- start -- -p 3009
+   pm2 save
+   ```
+5. **Nginx Reverse Proxy (`127.0.0.1:3009`):**
+   - Reference config: `deploy/nginx-kaptai.conf` (already targets `http://127.0.0.1:3009`).
+   - On **aaPanel**, update the site's Reverse Proxy target (`proxy_pass`) in aaPanel → Website → `kaptaiecovalley.com` → Reverse Proxy (or check `/www/server/panel/vhost/nginx/` with `grep -rn "300" /www/server/panel/vhost/nginx/*kaptai*`) to `http://127.0.0.1:3009` and reload Nginx (`nginx -t && systemctl reload nginx`).
+6. **Verify Deployment:**
+   ```bash
+   curl -s http://127.0.0.1:3009/api/health
+   curl -I -s https://kaptaiecovalley.com | head -n 8
+   ```

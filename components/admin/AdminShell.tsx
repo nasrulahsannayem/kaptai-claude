@@ -4,46 +4,70 @@ import { useState, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import {
+  LayoutDashboard,
+  Calendar,
+  FileText,
+  Users,
+  Settings,
+  ShieldCheck,
+  UserCog,
+  Menu,
+  X,
+  LogOut,
+  ExternalLink,
+} from 'lucide-react';
 import type { Locale } from '@/lib/bilingual';
+import {
+  ROLE_LABELS,
+  canAccessAnyContent,
+  hasPermission,
+  type AdminRole,
+  type PermissionMap,
+} from '@/lib/rbac';
 
-const ADMIN_NAV = [
-  { href: '/admin', label: { bn: 'ড্যাশবোর্ড', en: 'Dashboard' }, icon: 'layout-dashboard' },
-  { href: '/admin/bookings', label: { bn: 'বুকিং', en: 'Bookings' }, icon: 'calendar' },
-  { href: '/admin/content', label: { bn: 'কন্টেন্ট', en: 'Content' }, icon: 'file-text' },
-  { href: '/admin/team', label: { bn: 'টিম', en: 'Team' }, icon: 'users' },
-  { href: '/admin/settings', label: { bn: 'সেটিংস', en: 'Settings' }, icon: 'settings' },
-] as const;
+export interface AdminShellUser {
+  id: number;
+  name: string;
+  email: string;
+  role: AdminRole;
+  permissions: PermissionMap;
+  mustChangePassword: boolean;
+}
 
 interface AdminShellProps {
   children: ReactNode;
-  userEmail: string;
+  user: AdminShellUser;
   locale: Locale;
   dbConfigured: boolean;
 }
 
-function NavIcon({ name }: { name: string }) {
-  return (
-    <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      {name === 'layout-dashboard' && (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-      )}
-      {name === 'settings' && (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-      )}
-      {name === 'users' && (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-      )}
-      {name === 'file-text' && (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      )}
-      {name === 'calendar' && (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-      )}
-    </svg>
-  );
+interface NavItem {
+  href: string;
+  label: { bn: string; en: string };
+  icon: typeof LayoutDashboard;
+  visible: boolean;
 }
 
-export function AdminShell({ children, userEmail, locale, dbConfigured }: AdminShellProps) {
+function getPageTitle(pathname: string, locale: Locale): string {
+  const map: Array<[string, { bn: string; en: string }]> = [
+    ['/admin/users', { bn: 'ইউজার ও রোল', en: 'Users & Roles' }],
+    ['/admin/account', { bn: 'আমার অ্যাকাউন্ট', en: 'My Account' }],
+    ['/admin/bookings', { bn: 'বুকিং', en: 'Bookings' }],
+    ['/admin/content', { bn: 'কন্টেন্ট', en: 'Content' }],
+    ['/admin/team', { bn: 'টিম', en: 'Team' }],
+    ['/admin/settings', { bn: 'সেটিংস', en: 'Settings' }],
+    ['/admin', { bn: 'ড্যাশবোর্ড', en: 'Dashboard' }],
+  ];
+  for (const [prefix, label] of map) {
+    if (prefix === '/admin' ? pathname === '/admin' : pathname.startsWith(prefix)) {
+      return label[locale];
+    }
+  }
+  return locale === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel';
+}
+
+export function AdminShell({ children, user, locale, dbConfigured }: AdminShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const t = (obj: { bn: string; en: string }) => obj[locale];
@@ -61,84 +85,133 @@ export function AdminShell({ children, userEmail, locale, dbConfigured }: AdminS
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  const navItems: NavItem[] = [
+    {
+      href: '/admin',
+      label: { bn: 'ড্যাশবোর্ড', en: 'Dashboard' },
+      icon: LayoutDashboard,
+      visible: true,
+    },
+    {
+      href: '/admin/bookings',
+      label: { bn: 'বুকিং', en: 'Bookings' },
+      icon: Calendar,
+      visible: hasPermission(user.role, user.permissions, 'bookings', 'view'),
+    },
+    {
+      href: '/admin/content',
+      label: { bn: 'কন্টেন্ট', en: 'Content' },
+      icon: FileText,
+      visible: canAccessAnyContent(user.role, user.permissions, 'view'),
+    },
+    {
+      href: '/admin/team',
+      label: { bn: 'টিম', en: 'Team' },
+      icon: Users,
+      visible: hasPermission(user.role, user.permissions, 'team', 'view'),
+    },
+    {
+      href: '/admin/settings',
+      label: { bn: 'সেটিংস', en: 'Settings' },
+      icon: Settings,
+      visible: hasPermission(user.role, user.permissions, 'settings', 'view'),
+    },
+    {
+      href: '/admin/users',
+      label: { bn: 'ইউজার ও রোল', en: 'Users & Roles' },
+      icon: ShieldCheck,
+      visible: user.role === 'super_admin',
+    },
+    {
+      href: '/admin/account',
+      label: { bn: 'আমার অ্যাকাউন্ট', en: 'My Account' },
+      icon: UserCog,
+      visible: true,
+    },
+  ];
+
+  const roleLabel = ROLE_LABELS[user.role]?.[locale] ?? user.role;
+  const pageTitle = getPageTitle(pathname, locale);
+
   const navContent = (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between gap-3 p-6 border-b border-gray-200">
-        <Link href="/admin" className="flex items-center gap-3 no-underline">
+    <div className="flex flex-col h-full bg-white">
+      <div className="flex items-center justify-between gap-3 px-5 h-16 border-b border-slate-200">
+        <Link href="/admin" className="flex items-center gap-2.5 no-underline min-w-0">
           <img
             src="/img/logo.png"
             alt=""
-            width={36}
-            height={36}
-            className="rounded-full object-cover flex-shrink-0"
+            width={32}
+            height={32}
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 rounded-full object-cover flex-shrink-0"
           />
-          <div>
-            <div className="font-display font-medium text-lg text-gray-900 leading-tight">
-              Kaptai Eco Valley
-            </div>
-            <p className="text-xs text-gray-500 font-medium tracking-wider uppercase mb-0">
-              {t({ bn: 'অ্যাডমিন প্যানেল', en: 'Admin Panel' })}
-            </p>
-          </div>
+          <span className="font-display font-medium text-base text-slate-900 truncate whitespace-nowrap">
+            Kaptai Eco Valley
+          </span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+          className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
           aria-label={t({ bn: 'মেনু বন্ধ করুন', en: 'Close menu' })}
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto" aria-label={t({ bn: 'অ্যাডমিন নেভিগেশন', en: 'Admin navigation' })}>
-        {ADMIN_NAV.map((item) => {
-          const isActive = item.href === '/admin'
-            ? pathname === '/admin'
-            : pathname.startsWith(item.href);
+      <nav
+        className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+        aria-label={t({ bn: 'অ্যাডমিন নেভিগেশন', en: 'Admin navigation' })}
+      >
+        {navItems
+          .filter((item) => item.visible)
+          .map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors no-underline ${
-                isActive
-                  ? 'bg-emerald-50 text-emerald-800 font-medium'
-                  : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <NavIcon name={item.icon} />
-              <span>{t(item.label)}</span>
-            </Link>
-          );
-        })}
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors no-underline whitespace-nowrap ${
+                  isActive
+                    ? 'bg-emerald-50 text-emerald-800 font-medium'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                <span>{t(item.label)}</span>
+              </Link>
+            );
+          })}
       </nav>
 
-      <div className="p-4 border-t border-gray-200 space-y-2">
+      <div className="p-4 border-t border-slate-200 space-y-3">
+        <div className="text-xs text-slate-600 px-1 space-y-0.5">
+          <div className="font-medium text-slate-900 truncate">{user.name}</div>
+          <div className="truncate text-slate-500">
+            {roleLabel} · {user.email}
+          </div>
+        </div>
         <Link
           href="/"
-          className="block text-center text-xs font-medium text-emerald-700 hover:underline py-1"
+          className="flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700 hover:underline py-1 no-underline"
         >
-          {t({ bn: 'পাবলিক সাইট দেখুন', en: 'View public site' })}
+          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{t({ bn: 'পাবলিক সাইট দেখুন', en: 'View public site' })}</span>
         </Link>
-        <p className="text-xs text-gray-500 text-center mb-0">
-          {t({ bn: 'কাপ্তাই ইকো ভ্যালি অ্যাডমিন', en: 'Kaptai Eco Valley Admin' })}
-        </p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 hidden lg:block">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      <aside className="fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-slate-200 hidden lg:block">
         {navContent}
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
@@ -147,7 +220,7 @@ export function AdminShell({ children, userEmail, locale, dbConfigured }: AdminS
             aria-hidden="true"
           />
           <aside
-            className="relative z-10 w-64 max-w-[80vw] bg-white h-full shadow-xl"
+            className="relative z-10 w-64 max-w-[82vw] bg-white h-full border-r border-slate-200"
             role="dialog"
             aria-modal="true"
             aria-label={t({ bn: 'অ্যাডমিন মেনু', en: 'Admin menu' })}
@@ -157,43 +230,52 @@ export function AdminShell({ children, userEmail, locale, dbConfigured }: AdminS
         </div>
       )}
 
-      {/* Main content */}
-      <main className="flex-1 lg:ml-64 min-w-0">
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
+      <main className="flex-1 lg:ml-60 min-w-0">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
           <div className="flex items-center justify-between h-16 px-4 sm:px-6 gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+                className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
                 aria-label={t({ bn: 'মেনু খোলুন', en: 'Open menu' })}
                 aria-expanded={mobileOpen}
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
-              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 hidden sm:block">
-                {t({ bn: 'অ্যাডমিন প্যানেল', en: 'Admin Panel' })}
-              </h2>
+              <div className="flex items-center gap-2 text-sm min-w-0 truncate">
+                <span className="text-slate-400 hidden sm:inline">
+                  {t({ bn: 'অ্যাডমিন', en: 'Admin' })}
+                </span>
+                <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+                  /
+                </span>
+                <span className="font-semibold text-slate-900 truncate">{pageTitle}</span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <span className="text-xs sm:text-sm text-gray-600 truncate max-w-[160px] sm:max-w-[260px]">
-                {userEmail}
-              </span>
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href="/admin/account"
+                className="hidden sm:flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 no-underline whitespace-nowrap"
+              >
+                <span className="font-medium text-slate-900 max-w-[140px] truncate">{user.name}</span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span>{roleLabel}</span>
+              </Link>
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: '/admin/login' })}
-                className="text-sm text-gray-700 hover:text-gray-900 font-medium whitespace-nowrap px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+                onClick={() => signOut({ callbackUrl: '/admin/login?notice=signed_out' })}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-700 hover:text-slate-900 font-medium whitespace-nowrap px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
               >
-                {t({ bn: 'লগ আউট', en: 'Sign out' })}
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t({ bn: 'লগ আউট', en: 'Sign out' })}</span>
               </button>
             </div>
           </div>
         </header>
 
-        <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
           {!dbConfigured && (
             <div
               className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm"
@@ -206,6 +288,27 @@ export function AdminShell({ children, userEmail, locale, dbConfigured }: AdminS
               })}
             </div>
           )}
+
+          {user.mustChangePassword && pathname !== '/admin/account' && (
+            <div
+              className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm flex flex-wrap items-center justify-between gap-3"
+              role="status"
+            >
+              <span>
+                {t({
+                  bn: 'নিরাপত্তার জন্য অনুগ্রহ করে আপনার অস্থায়ী পাসওয়ার্ডটি পরিবর্তন করুন।',
+                  en: 'For security, please change your temporary password.',
+                })}
+              </span>
+              <Link
+                href="/admin/account"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-700 text-white hover:bg-amber-800 whitespace-nowrap no-underline"
+              >
+                {t({ bn: 'পাসওয়ার্ড পরিবর্তন', en: 'Change password' })}
+              </Link>
+            </div>
+          )}
+
           {children}
         </div>
       </main>
