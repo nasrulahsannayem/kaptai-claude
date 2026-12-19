@@ -9,13 +9,24 @@ import {
 import 'dotenv/config';
 
 async function main() {
+  const args = process.argv.slice(2);
+  const ifConfigured = args.includes('--if-configured');
+
   if (!process.env.DATABASE_URL) {
+    if (ifConfigured) {
+      console.log('Skipping db:seed-admin: DATABASE_URL is not set.');
+      return;
+    }
     console.error('DATABASE_URL is not set. Add it to .env before running db:seed-admin.');
     process.exit(1);
   }
 
-  const config = resolveBootstrapConfig(process.env, process.argv.slice(2));
+  const config = resolveBootstrapConfig(process.env, args);
   if (!config) {
+    if (ifConfigured) {
+      console.log('Skipping db:seed-admin: SUPER_ADMIN_EMAIL or SUPER_ADMIN_PASSWORD is not set.');
+      return;
+    }
     console.error(
       'SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD must be set in .env before running db:seed-admin.',
     );
@@ -31,6 +42,7 @@ async function main() {
     database: url.pathname.replace(/^\//, ''),
     waitForConnections: true,
     connectionLimit: 2,
+    connectTimeout: 5000,
   });
 
   try {
@@ -41,6 +53,13 @@ async function main() {
     const db = drizzle(pool, { schema, mode: 'default' });
     const result = await ensureSuperAdmin(db, config);
     console.log(`Super Admin sync complete: status=${result.status} email=${result.email}`);
+  } catch (err) {
+    if (ifConfigured) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`Skipping db:seed-admin during build (${msg})`);
+      return;
+    }
+    throw err;
   } finally {
     await pool.end();
   }

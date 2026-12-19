@@ -1,3 +1,11 @@
+const path = require('node:path');
+
+try {
+  require('dotenv').config({ path: path.join(__dirname, '.env') });
+} catch {
+  // Next.js also loads .env directly at runtime
+}
+
 module.exports = {
   apps: [
     {

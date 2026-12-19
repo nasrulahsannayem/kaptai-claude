@@ -99,21 +99,17 @@ npm run db:seed-admin # Safe deploy-time schema align + Super Admin sync (preser
    - Import `scripts/migrations/align_ecovalley.sql` into the `ecovalley` database (safe & idempotent — keeps all existing bookings; `db:seed-admin` also aligns `admin_users` columns automatically).
 2. **Configure `.env` in `/www/wwwroot/kaptaiecovalley.com`:**
    - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL=https://kaptaiecovalley.com`, `AUTH_TRUST_HOST=true`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` (quoted if it contains `#`), and `SUPER_ADMIN_NAME`.
-3. **Install, Sync Super Admin & Build:**
+3. **One-Command Deploy (or Manual Steps):**
    ```bash
    cd /www/wwwroot/kaptaiecovalley.com
-   npm install
-   npm run db:seed-admin -- --sync-password
-   npm run build
+   npm run deploy
    ```
-   *(Run `npm run db:seed` only once for initial CMS seeding; on subsequent deploys run `npm run db:seed-admin` so CMS edits and bookings are never overwritten.)*
-4. **Start/Restart PM2 on Port `3009`:**
+   *(This pulls `main`, runs `npm install`, aligns `admin_users`/`bookings` columns and syncs the `.env` Super Admin without wiping CMS data, runs `npm run build`, and restarts PM2 `kaptai` on port `3009`. Note: `npm run build` also automatically runs `prebuild` schema/admin sync whenever `.env` DB & Super Admin variables are configured.)*
+4. **Or Start/Restart PM2 Manually on Port `3009`:**
    ```bash
    pm2 flush kaptai 2>/dev/null || true
    pm2 delete kaptai 2>/dev/null || true
    pm2 start ecosystem.config.cjs
-   # Or directly via npm:
-   # pm2 start npm --name "kaptai" -- start -- -p 3009
    pm2 save
    ```
 5. **Nginx Reverse Proxy (`127.0.0.1:3009`):**

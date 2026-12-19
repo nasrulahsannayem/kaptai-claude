@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "tsx scripts/seed-admin.ts --if-configured",
     "build": "next build",
+    "deploy": "bash scripts/deploy-vps.sh",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
