@@ -1,6 +1,13 @@
 # AGENTS.md — Kaptai Eco Valley Site
 
+> **MANDATORY SELF-UPDATING DOCUMENTATION PROTOCOL (READ FIRST):**
+> 1. Before editing code, inspect `docs/PROJECT_ARCHITECTURE.md` to trace how the UI, API routes, auth/RBAC guards, helpers, and MySQL tables connect.
+> 2. **After every code change** (pages, components, API routes, RBAC rules, database schema, environment variables, npm scripts, or VPS/deploy config), you **MUST automatically update `docs/PROJECT_ARCHITECTURE.md` and `AGENTS.md`** (and `README.md` / `.env.example` if env, scripts, or deployment changed) in the same task before finishing — never wait for the user to ask.
+> 3. **Security Guardrails:** Never hardcode credentials, passwords, or API keys in source files, seed scripts, or docs. Never track `node_modules/`, `.next/`, or `.env` in Git.
+
 Bilingual (`bn` / `en`) resort & eco-tourism web application for **Kaptai Eco Valley**, built with **Next.js 15 (App Router)**, **React 19**, **Tailwind CSS**, **Drizzle ORM + MySQL/MariaDB (`mysql2`)**, **NextAuth v5 (Credentials + RBAC)**, and **Cloudinary**.
+
+Full architecture & data-flow reference: [`docs/PROJECT_ARCHITECTURE.md`](./docs/PROJECT_ARCHITECTURE.md).
 
 ---
 
@@ -10,10 +17,10 @@ Bilingual (`bn` / `en`) resort & eco-tourism web application for **Kaptai Eco Va
 | Route | File | Rendering | Notes |
 |---|---|---|---|
 | `/` | `app/page.tsx` | Dynamic (`force-dynamic`) | Reads `kev-lang` cookie via `getLocale()` (`lib/bilingual.server.ts`) and fetches all section data via `getPageContent()` (`lib/db-content.ts`). Passes DB-backed data to `Navbar`, `Hero`, `Stays`, `Packages`, `Experience`, `Meals`, `Gallery`, `Videos`, `GettingHere`, `Booking`, `FAQ`, `Team`, `Documents`, and `Footer`. |
-| `/stays/[slug]` | `app/stays/[slug]/page.tsx` | Dynamic (`force-dynamic`) | Fetches `getStayTypes()`, `getStayUnits()`, `getSettings()`, and `getLocale()`. Renders `StayDetailClient.tsx` with dynamic stay details, units, pricing table, WhatsApp booking URL, and lightbox images. |
+| `/stays/[slug]` | `app/stays/[slug]/page.tsx` | Dynamic (`force-dynamic`) | Fetches `getStayTypes()`, `getStayUnits()`, `getSettings()`, and `getLocale()`. Renders `StayDetailClient.tsx` with dynamic stay details, 5-photo mosaic + lightbox, pricing table, WhatsApp booking URL, and related stays. |
 
 ### Admin Pages
-All `/admin/*` routes (except `/admin/login`) are protected by `middleware.ts`, `auth.config.ts`, and `lib/rbac.ts`.
+All `/admin/*` routes (except `/admin/login`) are protected by `middleware.ts`, `auth.config.ts`, `lib/api-guard.ts`, and `lib/rbac.ts`.
 
 | Route | File | Module Key | Purpose |
 |---|---|---|---|
@@ -33,31 +40,24 @@ All `/admin/*` routes (except `/admin/login`) are protected by `middleware.ts`, 
 - **NextAuth v5 (`next-auth@5.0.0-beta.25`)**:
   - `auth.config.ts`: Edge-safe config (`trustHost: true`, `session: { strategy: 'jwt' }`, `pages: { signIn: '/admin/login' }`) with JWT/session callbacks carrying `id`, `role`, `permissions`, `tokenVersion`, and `isActive`.
   - `auth.ts`: Node-runtime config extending `authConfig` with `Credentials` provider (`email` + `password`), `scrypt` verification (`lib/password.ts`), per-IP/email rate limiting (`lib/login-rate-limit.ts`), and DB lookup against `admin_users`.
-  - `lib/rbac.ts`: Roles (`super_admin`, `manager`, `editor`, `viewer`), module permission matrix (`view` / `manage` across `dashboard`, `bookings`, `content`, `team`, `settings`, `users`), `hasModulePermission()`, `sanitizePermissions()`.
+  - `lib/rbac.ts`: Roles (`super_admin`, `manager`, `editor`, `viewer`), module permission matrix (`view` / `manage` across `dashboard`, `bookings`, `content`, `team`, `settings`, `users`), `hasPermission()`, `sanitizePermissions()`, `canMutateTargetUser()`.
   - `lib/api-guard.ts`: `requireAdmin(module?, level?)` verifies active DB session + `tokenVersion` + module permission, returning `401` (unauthenticated) or `403` (forbidden).
-  - `middleware.ts`: Protects `/admin/:path*` and `/api/admin/:path*`.
+  - `lib/admin-callback.ts`: `getSafeAdminCallbackUrl()` normalizes `/admin/...` & same-origin `callbackUrl` targets while blocking loops and external redirects; `app/admin/login/page.tsx` auto-redirects authenticated admins and `AdminLoginClient.tsx` uses `window.location.assign()` post-login to avoid RSC cache races.
+  - `middleware.ts`: Protects `/admin/:path*` (sending unauthenticated requests to `/admin/login?callbackUrl=...`) and `/api/admin/:path*`.
 
 ---
 
-## 3. Features & How They Work
+## 3. Core Connections & Data Flow
 
-### Bilingual System (`bn` / `en`)
-- **Server (`lib/bilingual.server.ts`)**: `getLocale()` reads the `kev-lang` cookie (defaults to `'en'`); `setLocale()` writes it.
-- **Client (`lib/bilingual.tsx`)**: `useLang()` manages locale state, syncs `document.documentElement.lang`, `localStorage`, and the `kev-lang` cookie.
-
-### DB-Content Layer with Seed Fallback (`lib/db-content.ts`)
-- `getPageContent()` and section getters (`getSettings()`, `getHeroSlides()`, `getStayTypes()`, `getStayUnits()`, etc.) query MySQL via Drizzle ORM, normalizing legacy JSON shapes (`normalizeSiteSettings`, `normalizeKeyLabelList`, `normalizeUnitRows`) and sanitizing FAQ HTML (`sanitizeFaqHtml`).
-- When MySQL is unconfigured or offline, each getter falls back cleanly to static seed data in `lib/content.ts`.
-
-### Booking Flow & Live Price Estimate
-- `lib/booking-estimate.ts` calculates nightly total, total bill, 50% advance, and localized WhatsApp links cleanly on both client (`BookingForm.tsx`, `StayDetailClient.tsx`) and server (`POST /api/bookings`).
-- `app/api/bookings/route.ts` validates input via `validateBooking()` (`lib/booking.ts`), checks room pricing server-side, stores into `bookings`, and returns `503 DB_UNAVAILABLE` with WhatsApp fallback guidance when MySQL is unavailable.
+- **Bilingual System (`bn` / `en`)**: Server `getLocale()` (`lib/bilingual.server.ts`) reads `kev-lang` cookie; client `useLang()` (`lib/bilingual.tsx`) syncs `<html lang>`, `localStorage`, and cookie.
+- **DB-Content Layer with Seed Fallback (`lib/db-content.ts`)**: `getPageContent()` & section getters normalize legacy JSON rows (`normalizeSiteSettings`, `normalizeKeyLabelList`, `normalizeUnitRows`), sanitize FAQ HTML (`lib/safe-html.ts`), and fall back cleanly to `lib/content.ts` if MySQL is offline.
+- **Booking Flow & Live Price Estimate**: `BookingForm.tsx` & `StayDetailClient.tsx` share `lib/booking-estimate.ts` with `POST /api/bookings`; the server validates inputs (`lib/booking.ts`), recomputes total & 50% advance server-side, saves to `bookings`, and triggers `lib/booking-notify.ts`.
 
 ---
 
 ## 4. API Routes (`app/api/*`)
 
-| Route | Methods | Auth | Purpose |
+| Route | Methods | Auth / RBAC | Purpose |
 |---|---|---|---|
 | `/api/health` | `GET` | Public | Server & MySQL health status. |
 | `/api/auth/[...nextauth]` | `GET`, `POST` | Public (NextAuth) | NextAuth v5 session & credentials handlers. |
@@ -86,7 +86,8 @@ All `/admin/*` routes (except `/admin/login`) are protected by `middleware.ts`, 
 
 ## 5. Production VPS & Database Operations
 
-- **Target VPS Port & Process:** Port **`3009`** via PM2 (`ecosystem.config.cjs`, process name `kaptai`, or `pm2 start npm --name "kaptai" -- start -- -p 3009`).
+- **Target VPS Port & Process:** Port **`3009`** via PM2 (`ecosystem.config.cjs`, process name `kaptai`).
+- **One-Command Deploy:** `npm run deploy` (`scripts/deploy-vps.sh`) pulls `main` safely, installs deps, runs `db:seed-admin`, builds Next.js, and restarts PM2 on port `3009`.
 - **Nginx Reverse Proxy:** `deploy/nginx-kaptai.conf` proxies `kaptaiecovalley.com` to `http://127.0.0.1:3009`.
-- **Database Schema Alignment:** `scripts/migrations/align_ecovalley.sql` upgrades existing phpMyAdmin `ecovalley` databases non-destructively.
-- **NPM Scripts:** `dev`, `build`, `start`, `lint`, `typecheck`, `db:generate`, `db:migrate`, `db:push`, `db:seed`, `test`, `test:watch`.
+- **Database Alignment & Bootstrap:** `scripts/migrations/align_ecovalley.sql` and `lib/bootstrap-admin.ts` (`db:seed-admin` / `prebuild --if-configured`) upgrade legacy `ecovalley` tables non-destructively and sync Super Admin from `.env` (quote passwords containing `#` or `$`).
+- **NPM Scripts:** `dev`, `prebuild`, `build`, `deploy`, `start`, `lint`, `typecheck`, `db:generate`, `db:migrate`, `db:push`, `db:seed`, `db:seed-admin`, `test`, `test:watch`.

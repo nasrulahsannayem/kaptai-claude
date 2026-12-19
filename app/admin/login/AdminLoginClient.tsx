@@ -2,17 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { signIn } from 'next-auth/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLang } from '@/lib/bilingual';
-
-function getSafeCallbackUrl(raw: string | null): string {
-  if (!raw) return '/admin';
-  if (raw.startsWith('/admin') && !raw.startsWith('//') && !raw.startsWith('/admin/login')) {
-    return raw;
-  }
-  return '/admin';
-}
+import { getSafeAdminCallbackUrl } from '@/lib/admin-callback';
 
 function getNoticeMessage(notice: string | null, locale: 'bn' | 'en'): string {
   if (notice === 'reauth') {
@@ -28,9 +21,9 @@ function getNoticeMessage(notice: string | null, locale: 'bn' | 'en'): string {
 
 export function AdminLoginClient({ dbConfigured }: { dbConfigured: boolean }) {
   const { lang, setLang } = useLang();
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = getSafeCallbackUrl(searchParams.get('callbackUrl'));
+  const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
+  const callbackUrl = getSafeAdminCallbackUrl(searchParams.get('callbackUrl'), origin);
   const noticeMsg = getNoticeMessage(searchParams.get('notice'), lang);
 
   const [email, setEmail] = useState('');
@@ -91,8 +84,7 @@ export function AdminLoginClient({ dbConfigured }: { dbConfigured: boolean }) {
         return;
       }
 
-      router.push(callbackUrl);
-      router.refresh();
+      window.location.assign(callbackUrl);
     } catch {
       setErrorMsg(
         t({

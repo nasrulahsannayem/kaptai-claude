@@ -4,6 +4,8 @@ import { getLocale } from '@/lib/bilingual.server';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
 import { UsersClient } from '@/components/admin/UsersClient';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminUsersPage() {
   const resolution = await resolveCurrentAdmin();
   const locale = await getLocale();

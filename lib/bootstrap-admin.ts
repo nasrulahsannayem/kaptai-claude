@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { MySql2Database } from 'drizzle-orm/mysql2';
 import type mysql from 'mysql2/promise';
 import * as schema from '../db/schema';
-import { hashPassword, validatePasswordStrength } from './password';
+import { hashPassword, validatePasswordStrength, verifyPassword } from './password';
 import { getPresetPermissions } from './rbac';
 
 export interface SuperAdminBootstrapConfig {
@@ -148,7 +148,6 @@ export async function ensureSuperAdmin(
     throw new Error(`SUPER_ADMIN_PASSWORD rejected: ${strength.error}`);
   }
 
-  const passwordHash = await hashPassword(config.password);
   const permissions = getPresetPermissions('super_admin');
   const existing = await db
     .select()
@@ -157,6 +156,7 @@ export async function ensureSuperAdmin(
     .limit(1);
 
   if (existing.length === 0) {
+    const passwordHash = await hashPassword(config.password);
     await db.insert(schema.adminUsers).values({
       name: config.name,
       email: config.email,
@@ -170,18 +170,24 @@ export async function ensureSuperAdmin(
     return { seeded: true, status: 'created', email: config.email };
   }
 
+  const passwordMatches = existing[0].passwordHash
+    ? await verifyPassword(config.password, existing[0].passwordHash)
+    : false;
+
   const updateFields: Partial<typeof schema.adminUsers.$inferInsert> = {
     name: config.name,
     role: 'super_admin',
     permissions,
     isActive: true,
+    mustChangePassword: false,
     updatedAt: new Date(),
   };
 
-  if (config.syncPassword) {
-    updateFields.passwordHash = passwordHash;
-    updateFields.mustChangePassword = false;
+  let didUpdatePassword = false;
+  if (config.syncPassword && !passwordMatches) {
+    updateFields.passwordHash = await hashPassword(config.password);
     updateFields.tokenVersion = (existing[0].tokenVersion ?? 1) + 1;
+    didUpdatePassword = true;
   }
 
   await db
@@ -191,7 +197,7 @@ export async function ensureSuperAdmin(
 
   return {
     seeded: true,
-    status: config.syncPassword ? 'updated_with_password' : 'updated_role_only',
+    status: didUpdatePassword ? 'updated_with_password' : 'updated_role_only',
     email: config.email,
   };
 }

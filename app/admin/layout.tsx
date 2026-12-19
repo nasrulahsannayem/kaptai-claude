@@ -5,6 +5,8 @@ import { getLocale } from '@/lib/bilingual.server';
 import { isDatabaseConfigured } from '@/lib/db-error';
 import { AdminShell } from '@/components/admin/AdminShell';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Admin Panel',
   robots: {

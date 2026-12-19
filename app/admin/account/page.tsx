@@ -3,6 +3,8 @@ import { resolveCurrentAdmin } from '@/lib/api-guard';
 import { getLocale } from '@/lib/bilingual.server';
 import { AccountClient } from '@/components/admin/AccountClient';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminAccountPage() {
   const resolution = await resolveCurrentAdmin();
   const locale = await getLocale();

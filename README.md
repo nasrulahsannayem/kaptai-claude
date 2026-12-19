@@ -75,7 +75,8 @@ Copy `.env.example` to `.env` and configure:
 ```bash
 # Development & Production
 npm run dev          # Start Next.js development server
-npm run build        # Build production bundle
+npm run build        # Build production bundle (auto-runs prebuild schema/admin sync when .env is set)
+npm run deploy       # Pull main, install, sync Super Admin/schema, build, and restart PM2 on port 3009
 npm run start        # Start production server (next start)
 
 # Code Quality & Testing
@@ -120,3 +121,10 @@ npm run db:seed-admin # Safe deploy-time schema align + Super Admin sync (preser
    curl -s http://127.0.0.1:3009/api/health
    curl -I -s https://kaptaiecovalley.com | head -n 8
    ```
+
+---
+
+## Architecture & AI Agent Documentation
+
+- **Full Technical Map:** [`docs/PROJECT_ARCHITECTURE.md`](./docs/PROJECT_ARCHITECTURE.md) (complete file map, Frontend ↔ Backend ↔ DB connections, API reference, and schema guide)
+- **Agent Instructions:** [`AGENTS.md`](./AGENTS.md) & [`CLAUDE.md`](./CLAUDE.md) (includes mandatory auto-sync rules so any AI agent keeps documentation updated after every change)

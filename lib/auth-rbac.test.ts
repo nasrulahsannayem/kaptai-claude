@@ -151,3 +151,20 @@ test('resolveBootstrapConfig parses env and --sync-password without dropping spe
   assert.equal(viaEnv?.syncPassword, true);
 });
 
+test('getSafeAdminCallbackUrl accepts internal admin paths and same-origin URLs while blocking loops and external redirects', async () => {
+  const { getSafeAdminCallbackUrl } = await import('./admin-callback');
+  assert.equal(getSafeAdminCallbackUrl(null), '/admin');
+  assert.equal(getSafeAdminCallbackUrl('/admin/bookings'), '/admin/bookings');
+  assert.equal(
+    getSafeAdminCallbackUrl('https://kaptaiecovalley.com/admin/users?tab=1', 'https://kaptaiecovalley.com'),
+    '/admin/users?tab=1',
+  );
+  assert.equal(
+    getSafeAdminCallbackUrl('https://evil.example/admin/users', 'https://kaptaiecovalley.com'),
+    '/admin',
+  );
+  assert.equal(getSafeAdminCallbackUrl('/admin/login?notice=reauth'), '/admin');
+  assert.equal(getSafeAdminCallbackUrl('//evil.example/admin'), '/admin');
+});
+
+
