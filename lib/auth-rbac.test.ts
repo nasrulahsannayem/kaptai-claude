@@ -112,3 +112,42 @@ test('login rate limiter throttles after max failed attempts and resets on succe
   clearLoginFailures(key);
   assert.equal(checkLoginRateLimit(key, start + 100).allowed, true);
 });
+
+test('resolveBootstrapConfig parses env and --sync-password without dropping special characters', async () => {
+  const { resolveBootstrapConfig } = await import('./bootstrap-admin');
+  assert.equal(resolveBootstrapConfig({}), null);
+
+  const basic = resolveBootstrapConfig({
+    SUPER_ADMIN_EMAIL: '  Admin@Example.COM ',
+    SUPER_ADMIN_PASSWORD: 'pass#word123',
+  });
+  assert.deepEqual(basic, {
+    email: 'admin@example.com',
+    password: 'pass#word123',
+    name: 'Super Admin',
+    syncPassword: false,
+  });
+
+  const viaFlag = resolveBootstrapConfig(
+    {
+      SUPER_ADMIN_EMAIL: 'admin@example.com',
+      SUPER_ADMIN_PASSWORD: 'pass#word123',
+      SUPER_ADMIN_NAME: 'Owner',
+    },
+    ['--sync-password'],
+  );
+  assert.deepEqual(viaFlag, {
+    email: 'admin@example.com',
+    password: 'pass#word123',
+    name: 'Owner',
+    syncPassword: true,
+  });
+
+  const viaEnv = resolveBootstrapConfig({
+    SUPER_ADMIN_EMAIL: 'admin@example.com',
+    SUPER_ADMIN_PASSWORD: 'pass#word123',
+    SUPER_ADMIN_SYNC_PASSWORD: 'true',
+  });
+  assert.equal(viaEnv?.syncPassword, true);
+});
+

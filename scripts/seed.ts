@@ -90,6 +90,13 @@ async function seed() {
   }
 
   console.log('Seeding database...');
+  const { ensureSchemaAligned, ensureSuperAdmin, resolveBootstrapConfig } = await import(
+    '../lib/bootstrap-admin'
+  );
+  const { addedColumns } = await ensureSchemaAligned(pool);
+  if (addedColumns.length > 0) {
+    console.log(`Schema aligned (added columns: ${addedColumns.join(', ')})`);
+  }
 
   // --- Clear content tables so re-seeding is idempotent ---
   // stay_units must go before stays (FK).
@@ -228,55 +235,9 @@ async function seed() {
   }
 
   // --- Initial Super Admin bootstrap (env-driven, preserves existing accounts) ---
-  const superEmailRaw = process.env.SUPER_ADMIN_EMAIL?.trim();
-  const superPasswordRaw = process.env.SUPER_ADMIN_PASSWORD;
-  const superName = process.env.SUPER_ADMIN_NAME?.trim() || 'Super Admin';
-  let seededSuperAdmin = false;
-
-  if (superEmailRaw && superPasswordRaw) {
-    const email = superEmailRaw.toLowerCase();
-    const { hashPassword, validatePasswordStrength } = await import('../lib/password');
-    const { getPresetPermissions } = await import('../lib/rbac');
-
-    const strength = validatePasswordStrength(superPasswordRaw);
-    if (!strength.ok) {
-      throw new Error(`SUPER_ADMIN_PASSWORD rejected: ${strength.error}`);
-    }
-
-    const passwordHash = await hashPassword(superPasswordRaw);
-    const permissions = getPresetPermissions('super_admin');
-    const existing = await db
-      .select()
-      .from(schema.adminUsers)
-      .where(eq(schema.adminUsers.email, email))
-      .limit(1);
-
-    if (existing.length === 0) {
-      await db.insert(schema.adminUsers).values({
-        name: superName,
-        email,
-        passwordHash,
-        role: 'super_admin',
-        permissions,
-        isActive: true,
-        tokenVersion: 1,
-        mustChangePassword: false,
-      });
-      seededSuperAdmin = true;
-    } else {
-      await db
-        .update(schema.adminUsers)
-        .set({
-          name: superName,
-          role: 'super_admin',
-          permissions,
-          isActive: true,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.adminUsers.id, existing[0].id));
-      seededSuperAdmin = true;
-    }
-  } else {
+  const bootstrapConfig = resolveBootstrapConfig(process.env, process.argv.slice(2));
+  const bootstrapResult = await ensureSuperAdmin(db, bootstrapConfig);
+  if (!bootstrapResult.seeded) {
     console.warn(
       'Skipping Super Admin bootstrap: set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in .env to create the initial Super Admin.',
     );
@@ -286,7 +247,7 @@ async function seed() {
     `Seeding complete! stays=${seedData.stays.length} units=${seedData.units.length} ` +
       `posters=${seedData.posters.length} meals=${seedData.meals.length} ` +
       `experiences=${seedData.experiences.length} gallery=${seedData.gallery.length} ` +
-      `faqs=${seedData.faqs.length} superAdminSeeded=${seededSuperAdmin}`,
+      `faqs=${seedData.faqs.length} superAdminSeeded=${bootstrapResult.seeded} (${bootstrapResult.status})`,
   );
   process.exit(0);
 }

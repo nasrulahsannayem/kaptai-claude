@@ -60,9 +60,10 @@ Copy `.env.example` to `.env` and configure:
 | `AUTH_SECRET` | Random secret signing NextAuth JWT sessions (`openssl rand -base64 32`) |
 | `AUTH_URL` | Public origin URL in production (e.g. `https://kaptaiecovalley.com`) |
 | `AUTH_TRUST_HOST` | Set to `true` behind Nginx / Cloudflare reverse proxies |
-| `SUPER_ADMIN_EMAIL` | Initial Super Admin login email (created/updated by `npm run db:seed`) |
-| `SUPER_ADMIN_PASSWORD` | Initial Super Admin password (min 8 chars, used by `npm run db:seed`) |
+| `SUPER_ADMIN_EMAIL` | Initial Super Admin login email (used by `db:seed` & `db:seed-admin`) |
+| `SUPER_ADMIN_PASSWORD` | Initial Super Admin password (min 8 chars; wrap in quotes `"..."` if it contains `#` or `$`) |
 | `SUPER_ADMIN_NAME` | Initial Super Admin display name (optional) |
+| `SUPER_ADMIN_SYNC_PASSWORD` | Set to `true` (or pass `--sync-password`) to overwrite existing Super Admin password on deploy |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for image uploads (optional) |
 | `CLOUDINARY_API_KEY` | Cloudinary API key (optional) |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret (optional) |
@@ -86,7 +87,8 @@ npm run test         # Run Vitest unit/integration tests
 npm run db:generate  # Generate Drizzle SQL migrations
 npm run db:migrate   # Run Drizzle migrations
 npm run db:push      # Push schema directly to MySQL
-npm run db:seed      # Seed content + initial Super Admin (tsx scripts/seed.ts)
+npm run db:seed      # Initial seed of CMS tables + Super Admin (resets CMS tables)
+npm run db:seed-admin # Safe deploy-time schema align + Super Admin sync (preserves all CMS/booking data)
 ```
 
 ---
@@ -94,16 +96,17 @@ npm run db:seed      # Seed content + initial Super Admin (tsx scripts/seed.ts)
 ## Production VPS Deployment (Port 3009 + PM2 + Nginx / aaPanel)
 
 1. **Import Database Migration (phpMyAdmin / MySQL):**
-   - Import `scripts/migrations/align_ecovalley.sql` into the `ecovalley` database (safe & idempotent — keeps all existing bookings).
+   - Import `scripts/migrations/align_ecovalley.sql` into the `ecovalley` database (safe & idempotent — keeps all existing bookings; `db:seed-admin` also aligns `admin_users` columns automatically).
 2. **Configure `.env` in `/www/wwwroot/kaptaiecovalley.com`:**
-   - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL=https://kaptaiecovalley.com`, `AUTH_TRUST_HOST=true`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and `SUPER_ADMIN_NAME`.
-3. **Install, Seed & Build:**
+   - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL=https://kaptaiecovalley.com`, `AUTH_TRUST_HOST=true`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` (quoted if it contains `#`), and `SUPER_ADMIN_NAME`.
+3. **Install, Sync Super Admin & Build:**
    ```bash
    cd /www/wwwroot/kaptaiecovalley.com
    npm install
-   npm run db:seed
+   npm run db:seed-admin -- --sync-password
    npm run build
    ```
+   *(Run `npm run db:seed` only once for initial CMS seeding; on subsequent deploys run `npm run db:seed-admin` so CMS edits and bookings are never overwritten.)*
 4. **Start/Restart PM2 on Port `3009`:**
    ```bash
    pm2 flush kaptai 2>/dev/null || true
